@@ -89,8 +89,8 @@
         slider.setAttribute('aria-valuenow', String(volume));
         slider.setAttribute('aria-valuetext', volume + '%');
         panel.querySelector('.bell-value').textContent = volume + '%';
-        panel.querySelector('.bell-volume-fill').style.setProperty('width', volume + '%', 'important');
-        panel.querySelector('.bell-volume-thumb').style.setProperty('left', volume + '%', 'important');
+        panel.querySelector('.bell-volume-fill').setAttribute('style', 'width:' + volume + '% !important');
+        panel.querySelector('.bell-volume-thumb').setAttribute('style', 'left:' + volume + '% !important');
     }
 
     function setVolume(value) {
@@ -209,6 +209,20 @@
             return status('Курсор недоступен или открыто другое окно.', true);
         }
 
+        try {
+            createMenu();
+        } catch (error) {
+            console.error('[BELL] Ошибка открытия меню:', error);
+            if (host) host.remove();
+            if (menuStyle) menuStyle.remove();
+            menuStyle = null;
+            host = null;
+            panel = null;
+            status('Не удалось открыть меню: ' + (error.message || String(error)), true);
+        }
+    }
+
+    function createMenu() {
         selected = settings.sound;
         volume = settings.volume;
 
@@ -358,16 +372,7 @@
         document.body.appendChild(host);
         render();
 
-        try {
-            window.setCursorStatus('BellSettings', true);
-        } catch (error) {
-            host.remove();
-            if (menuStyle) menuStyle.remove();
-            menuStyle = null;
-            host = null;
-            panel = null;
-            status('Не удалось включить курсор: ' + error.message, true);
-        }
+        window.setCursorStatus('BellSettings', true);
     }
 
     function protectStyles(css) {
