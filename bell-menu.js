@@ -3,7 +3,7 @@
     if (window.__bellMenuLoaded) return;
     window.__bellMenuLoaded = true;
 
-    let signal = 0, request = Math.floor(Math.random() * 2147483645), pending = null, settings = null, sounds = [];
+    let signal = 0, session = null, request = Math.floor(Math.random() * 2147483645), pending = null, settings = null, sounds = [];
     let selected = -1, volume = 100, panel = null, loading = false, pollFailed = false;
 
     function status(text, error) {
@@ -147,15 +147,26 @@
         if (panel && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
     }, true);
 
-    window.__bellSignal = (next, answer, success, sound, level, ids) => {
+    window.__bellSignal = (next, answer, success, sound, level, ids, nextSession) => {
         if (!Number.isInteger(next) || next < 0 || !Number.isInteger(answer) || answer < 0 ||
             typeof success !== 'boolean' || !Number.isInteger(sound) || sound < -1 ||
             !Number.isInteger(level) || level < 0 || level > 100 || !Array.isArray(ids) ||
-            !ids.every(id => Number.isInteger(id) && id >= 0 && id <= 2147483647)) {
+            !ids.every(id => Number.isInteger(id) && id >= 0 && id <= 2147483647) ||
+            (nextSession !== undefined && (typeof nextSession !== 'string' || !/^\d+-\d+$/.test(nextSession)))) {
             return status('Некорректный ответ Bell ASI.', true);
         }
         settings = { sound, volume: level };
         sounds = ids;
+        nextSession = nextSession || '';
+        if (session === null) {
+            session = nextSession;
+            signal = next;
+            return;
+        }
+        if (session !== nextSession) {
+            session = nextSession;
+            signal = 0;
+        }
         if (pending && answer === pending.id) {
             const done = pending;
             clearTimeout(done.timer);
@@ -165,9 +176,11 @@
             } else if (done.action === 1) close();
             else status('');
         }
-        if (next !== signal) {
+        if (next < signal) {
             signal = next;
-            if (next > 0) open(0);
+        } else if (next > signal) {
+            signal = next;
+            open(0);
         }
     };
 
