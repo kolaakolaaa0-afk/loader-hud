@@ -288,15 +288,11 @@
                                 <span>Громкость</span>
                                 <output class="bell-value"></output>
                             </div>
-                            <div class="bell-volume-row">
-                                <button class="bell-volume-down" type="button" aria-label="Уменьшить громкость">-</button>
-                                <div class="bell-volume-control" role="slider" tabindex="0" aria-label="Громкость" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="bell-volume-track" aria-hidden="true">
-                                        <div class="bell-volume-fill"></div>
-                                        <div class="bell-volume-thumb"></div>
-                                    </div>
+                            <div class="bell-volume-control" role="slider" tabindex="0" aria-label="Громкость" aria-valuemin="0" aria-valuemax="100">
+                                <div class="bell-volume-track" aria-hidden="true">
+                                    <div class="bell-volume-fill"></div>
+                                    <div class="bell-volume-thumb"></div>
                                 </div>
-                                <button class="bell-volume-up" type="button" aria-label="Увеличить громкость">+</button>
                             </div>
                             <div class="bell-volume-scale">
                                 <span>0%</span>
@@ -331,12 +327,18 @@
         const track = panel.querySelector('.bell-volume-track');
         const updateFromMouse = event => {
             const rect = track.getBoundingClientRect();
-            if (rect.width > 0) setVolume((event.clientX - rect.left) * 100 / rect.width);
+            const width = rect.right - rect.left;
+            if (!(width > 0) || typeof event.clientX !== 'number' || !isFinite(event.clientX)) {
+                status('Не удалось определить положение ползунка.', true);
+                return;
+            }
+            setVolume((event.clientX - rect.left) * 100 / width);
         };
+        slider.addEventListener('click', event => updateFromMouse(event));
         slider.addEventListener('mousedown', event => {
             if (event.button !== 0) return;
             event.preventDefault();
-            slider.focus();
+            if (typeof slider.focus === 'function') slider.focus();
             updateFromMouse(event);
             if (stopVolumeDrag) stopVolumeDrag();
             const move = event => updateFromMouse(event);
@@ -364,8 +366,6 @@
             event.stopPropagation();
             setVolume(next);
         });
-        panel.querySelector('.bell-volume-down').addEventListener('click', () => setVolume(volume - 10));
-        panel.querySelector('.bell-volume-up').addEventListener('click', () => setVolume(volume + 10));
         panel.querySelector('.bell-apply').addEventListener('click', () => send(1, selected, volume));
 
         root.appendChild(panel);
@@ -515,9 +515,7 @@
         #bell-settings .bell-mute.active { border-color: #a75268; background: #442433; color: #ff9aaf; }
         #bell-settings .bell-volume-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
         #bell-settings .bell-value { color: #c1b2ff; }
-        #bell-settings .bell-volume-row { display: flex; align-items: center; margin: 8px 0 2px; }
-        #bell-settings .bell-volume-down, #bell-settings .bell-volume-up { flex: 0 0 30px; width: 30px; height: 30px; border: 1px solid #51496f; border-radius: 7px; color: #e7e8f4; background: #252838; font-size: 18px; line-height: 28px; text-align: center; }
-        #bell-settings .bell-volume-control { position: relative; display: block; flex: 1 1 auto; min-width: 0; height: 30px; margin: 0 6px; cursor: pointer; }
+        #bell-settings .bell-volume-control { position: relative; display: block; width: 100%; height: 30px; margin: 8px 0 2px; cursor: pointer; }
         #bell-settings .bell-volume-track { position: absolute; top: 12px; left: 9px; width: calc(100% - 18px); height: 6px; border-radius: 6px; background: #393d50; pointer-events: none; }
         #bell-settings .bell-volume-fill { height: 100%; border-radius: 6px; background: #9476ff; }
         #bell-settings .bell-volume-thumb { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border: 3px solid #9476ff; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
