@@ -147,9 +147,13 @@
         }
     }
 
-    function close() {
+    function close(force) {
         if (!panel) return;
-        if (pending) return status('Дождись завершения действия.', true);
+        if (pending && !force) return status('Дождись завершения действия.', true);
+        if (pending) {
+            clearTimeout(pending.timer);
+            pending = null;
+        }
         panel.remove();
         panel = null;
         try { window.setCursorStatus('BellSettings', false); }
@@ -310,7 +314,12 @@
     `;
     document.head.appendChild(style);
     document.addEventListener('keydown', event => {
-        if (panel && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
+        if (panel && (event.key === 'Escape' || event.keyCode === 27)) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            close(true);
+        }
     }, true);
 
     window.__bellSignal = (next, answer, success, sound, level, ids, nextSession) => {
