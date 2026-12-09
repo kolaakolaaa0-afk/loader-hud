@@ -64,6 +64,12 @@
         return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.2a4 4 0 1 1-2-3.46V6.2l10-2.5v10.5a4 4 0 1 1-2-3.46V6.26z"/></svg>';
     }
 
+    function setImportantStyles(element, styles) {
+        for (const [property, value] of Object.entries(styles)) {
+            element.style.setProperty(property, value, 'important');
+        }
+    }
+
     function pulsePreviewIcon() {
         if (!panel) return;
         const icon = panel.querySelector('.bell-preview-icon');
@@ -101,6 +107,16 @@
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'bell-sound' + (isSelected ? ' active' : '');
+            setImportantStyles(button, {
+                appearance: 'none', '-webkit-appearance': 'none', display: 'flex', 'align-items': 'center',
+                gap: '11px', width: '100%', height: '62px', 'min-height': '62px', margin: '0',
+                padding: '10px 12px', 'border-radius': '13px',
+                border: isSelected ? '1px solid #8a6cff' : '1px solid rgba(255,255,255,.08)',
+                background: isSelected ? 'linear-gradient(110deg, rgba(124,92,255,.25), rgba(124,92,255,.09))' : '#151926',
+                color: '#f3f5fc', 'text-align': 'left', 'font-family': "'Bell Open Sans', 'Inter', sans-serif",
+                'font-size': '13px', 'line-height': '17px', cursor: 'pointer', overflow: 'hidden',
+                'box-shadow': isSelected ? '0 0 0 1px rgba(124,92,255,.12), inset 3px 0 #8a6cff' : '0 2px 6px rgba(0,0,0,.16)'
+            });
 
             const icon = document.createElement('span');
             icon.className = 'bell-sound-icon';
@@ -154,7 +170,13 @@
 
         panel.querySelector('.bell-volume').value = volume;
         panel.querySelector('.bell-value').textContent = volume + '%';
-        panel.querySelector('.bell-mute').classList.toggle('active', isMuted);
+        const muteButton = panel.querySelector('.bell-mute');
+        muteButton.classList.toggle('active', isMuted);
+        setImportantStyles(muteButton, {
+            background: isMuted ? 'rgba(255,92,119,.14)' : '#1a1e2b',
+            border: isMuted ? '1px solid rgba(255,92,119,.42)' : '1px solid rgba(255,255,255,.09)',
+            color: isMuted ? '#ff8ea1' : '#b9bfd0'
+        });
 
         if (selected >= 0 && !sounds.includes(selected)) {
             status('Сохранённый звук не найден в папке Bell. Верни файл или выбери другой.', true);
@@ -259,6 +281,37 @@
             </section>
         `;
 
+        setImportantStyles(panel, {
+            position: 'fixed', inset: '0', 'z-index': '2147483646', display: 'flex',
+            'align-items': 'center', 'justify-content': 'center',
+            background: 'rgba(4,6,12,.78)', 'background-image': 'none', opacity: '1',
+            'pointer-events': 'auto'
+        });
+        const panelElement = panel.querySelector('.bell-panel');
+        setImportantStyles(panelElement, {
+            position: 'relative', width: '860px', 'max-width': '94vw', 'max-height': '90vh',
+            display: 'flex', 'flex-direction': 'column', background: '#0e111a', opacity: '1',
+            border: '1px solid rgba(255,255,255,.08)', 'border-radius': '22px', overflow: 'hidden'
+        });
+        const soundList = panel.querySelector('.bell-sounds');
+        setImportantStyles(soundList, {
+            display: 'grid', 'grid-template-columns': 'repeat(2, minmax(0, 1fr))',
+            'grid-auto-rows': '62px', gap: '10px', padding: '4px', margin: '-4px',
+            'max-height': '344px', 'min-height': '168px', 'overflow-y': 'auto', 'overflow-x': 'hidden'
+        });
+        for (const button of panel.querySelectorAll('.bell-btn')) {
+            const replay = button.classList.contains('bell-replay');
+            setImportantStyles(button, {
+                appearance: 'none', '-webkit-appearance': 'none', display: 'flex',
+                'align-items': 'center', 'justify-content': 'center', gap: '7px',
+                width: '100%', 'min-height': '42px', margin: '0', padding: '10px 12px',
+                'border-radius': '11px',
+                border: replay ? '1px solid rgba(124,92,255,.38)' : '1px solid rgba(255,255,255,.09)',
+                background: replay ? 'rgba(124,92,255,.18)' : '#1a1e2b',
+                color: replay ? '#d4c9ff' : '#b9bfd0', 'font-family': "'Bell Open Sans', 'Inter', sans-serif",
+                'font-size': '12px', 'font-weight': '600', 'line-height': '18px', cursor: 'pointer'
+            });
+        }
         panel.querySelector('.bell-close').addEventListener('click', () => close(false));
         panel.querySelector('.bell-cancel').addEventListener('click', () => close(false));
         panel.querySelector('.bell-backdrop').addEventListener('click', () => close(false));
@@ -512,9 +565,9 @@
             color: #ffca7a;
         }
         #bell-settings .bell-sounds {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-auto-rows: 1fr;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            grid-auto-rows: 62px !important;
             gap: 10px;
             padding: 4px;
             margin: -4px;
@@ -697,47 +750,57 @@
             margin-top: 3px;
         }
         #bell-settings .bell-btn-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 8px !important;
+            width: 100% !important;
         }
         #bell-settings .bell-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            padding: 10px 12px;
-            min-height: 42px;
-            border-radius: 11px;
-            border: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--text-primary);
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 7px !important;
+            width: 100% !important;
+            min-height: 42px !important;
+            margin: 0 !important;
+            padding: 10px 12px !important;
+            border-radius: 11px !important;
+            border: 1px solid rgba(255,255,255,.09) !important;
+            background: #1a1e2b !important;
+            color: #e5e7f2 !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            line-height: 18px !important;
+            cursor: pointer !important;
+            transition: all .15s ease !important;
         }
         #bell-settings .bell-btn:hover {
-            background: rgba(255, 255, 255, 0.09);
-            transform: translateY(-1px);
+            transform: translateY(-1px) !important;
+            background: #24293a !important;
+            border-color: rgba(255,255,255,.16) !important;
         }
         #bell-settings .bell-replay {
-            background: rgba(124, 92, 255, 0.16);
-            border-color: rgba(124, 92, 255, 0.32);
-            color: #cfc4ff;
+            background: rgba(124,92,255,.18) !important;
+            border-color: rgba(124,92,255,.38) !important;
+            color: #d4c9ff !important;
         }
         #bell-settings .bell-replay:hover {
-            background: rgba(124, 92, 255, 0.25);
+            background: rgba(124,92,255,.28) !important;
+            border-color: #8a6cff !important;
+        }
+        #bell-settings .bell-mute {
+            background: #1a1e2b !important;
+            color: #b9bfd0 !important;
         }
         #bell-settings .bell-mute:hover {
-            background: rgba(255, 92, 119, 0.12);
-            border-color: rgba(255, 92, 119, 0.34);
-            color: #ff9dad;
+            background: rgba(255,92,119,.12) !important;
+            border-color: rgba(255,92,119,.34) !important;
+            color: #ff9dad !important;
         }
         #bell-settings .bell-mute.active {
-            background: var(--danger-bg);
-            border-color: rgba(255, 92, 119, 0.4);
-            color: #ff8ea1;
+            background: var(--danger-bg) !important;
+            border-color: rgba(255,92,119,.42) !important;
+            color: #ff8ea1 !important;
         }
         #bell-settings .bell-volume-head {
             display: flex;
