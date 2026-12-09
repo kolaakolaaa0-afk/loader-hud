@@ -51,7 +51,7 @@ var _0x765fbd=[[0xc591,0x17bb,0x4068,0x47,0xc5a3,0x17f0,0x402b,0x72,0xc5ef,0x17c
         };
         _0xf286ae(action ? 'Сохранение настроек...' : _0x0cf90e((0x1624^0x1607)));
         try {
-            _0x7091e5(`/bellui ${current} ${action} ${id} ${level}`);
+            _0x7091e5(`/bellui ${_0x579c95} ${action} ${id} ${level}`);
         } catch (error) {
             clearTimeout(pending[_0x0cf90e((0x162c^0x1608))]);
             pending = null;
@@ -63,6 +63,7 @@ var _0x765fbd=[[0xc591,0x17bb,0x4068,0x47,0xc5a3,0x17f0,0x402b,0x72,0xc5ef,0x17c
         if (type === _0x0cf90e((0x1624^0x160d))) return _0x0cf90e((0x1624^0x160e));
         return _0x0cf90e((0x1624^0x160f));
     }
+    const iconSvg = _0x78fa4b;
     function _0xe98b55() {
         if (!panel) return;
         const _0x31323e = panel[_0x0cf90e((0x15ec^0x15e9))](_0x0cf90e((0x163c^0x1610)));
@@ -294,15 +295,24 @@ var _0x765fbd=[[0xc591,0x17bb,0x4068,0x47,0xc5a3,0x17f0,0x402b,0x72,0xc5ef,0x17c
             _0x26e1fa(0, selected, volume);
         });
         const _0x7a6427 = panel[_0x0cf90e((0x15ec^0x15e9))](_0x0cf90e((0x162c^0x161b)));
-        const _0xd083cb = panel[_0x0cf90e((0x15ec^0x15e9))](_0x0cf90e(123));
+        let volumePositionError = false;
         const _0xb52883 = event => {
-            const _0xba17e2 = _0xd083cb[_0x0cf90e(124)]();
-            const _0xe7258c = _0xba17e2[_0x0cf90e(125)] - _0xba17e2[_0x0cf90e(126)];
-            if (!(_0xe7258c > 0) || typeof event[_0x0cf90e(127)] !== _0x0cf90e(128) || !isFinite(event[_0x0cf90e(127)])) {
-                _0xf286ae(_0x0cf90e(129), true);
+            const rect = _0x7a6427.getBoundingClientRect();
+            let width = rect.right - rect.left;
+            if (!(width > 0)) width = rect.width;
+            if (!(width > 0)) width = _0x7a6427.offsetWidth;
+            const x = typeof event.clientX === 'number' && isFinite(event.clientX) ? event.clientX :
+                typeof event.pageX === 'number' && isFinite(event.pageX) ? event.pageX - (window.pageXOffset || 0) : NaN;
+            if (!(width > 18) || typeof rect.left !== 'number' || !isFinite(rect.left) || !isFinite(x)) {
+                volumePositionError = true;
+                _0xf286ae('Не удалось определить положение ползунка. Попробуй клавиши стрелок.', true);
                 return;
             }
-            _0xca4fc8((event[_0x0cf90e(127)] - _0xba17e2[_0x0cf90e(126)]) * 100 / _0xe7258c);
+            if (volumePositionError) {
+                volumePositionError = false;
+                _0xf286ae('');
+            }
+            _0xca4fc8((x - rect.left - 9) * 100 / (width - 18));
         };
         _0x7a6427[_0x0cf90e((0x1664^0x163f))](_0x0cf90e((0x161c^0x1640)), event => _0xb52883(event));
         _0x7a6427[_0x0cf90e((0x1664^0x163f))](_0x0cf90e(130), event => {
@@ -481,7 +491,7 @@ var _0x765fbd=[[0xc591,0x17bb,0x4068,0x47,0xc5a3,0x17f0,0x402b,0x72,0xc5ef,0x17c
         #bell-settings .bell-volume-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
         #bell-settings .bell-value { color: #c1b2ff; }
         #bell-settings .bell-volume-control { position: relative; display: block; width: 100%; height: 30px; margin: 8px 0 2px; cursor: pointer; }
-        #bell-settings .bell-volume-track { position: absolute; top: 12px; left: 9px; width: calc(100% - 18px); height: 6px; border-radius: 6px; background: #393d50; pointer-events: none; }
+        #bell-settings .bell-volume-track { position: absolute; top: 12px; left: 9px; right: 9px; width: auto; height: 6px; border-radius: 6px; background: #393d50; pointer-events: none; }
         #bell-settings .bell-volume-fill { height: 100%; border-radius: 6px; background: #9476ff; }
         #bell-settings .bell-volume-thumb { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border: 3px solid #9476ff; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
         #bell-settings .bell-volume-control:focus { outline: 2px solid #c8baff; outline-offset: 2px; }
