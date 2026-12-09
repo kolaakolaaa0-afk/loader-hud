@@ -5,6 +5,7 @@
 
     let signal = 0, session = null, request = Math.floor(Math.random() * 2147483645), pending = null, settings = null, sounds = [];
     let selected = -1, volume = 100, panel = null, host = null, menuStyle = null, loading = false, pollFailed = false;
+    let stopVolumeDrag = null;
     const startedAt = Date.now();
 
     function status(text, error) {
@@ -83,6 +84,21 @@
         badge.className = 'bell-badge bell-profile ' + (isSaved ? 'saved' : 'modified');
     }
 
+    function updateVolumeDisplay() {
+        const slider = panel.querySelector('.bell-volume-control');
+        slider.setAttribute('aria-valuenow', String(volume));
+        slider.setAttribute('aria-valuetext', volume + '%');
+        panel.querySelector('.bell-value').textContent = volume + '%';
+        panel.querySelector('.bell-volume-fill').style.setProperty('width', volume + '%', 'important');
+        panel.querySelector('.bell-volume-thumb').style.setProperty('left', volume + '%', 'important');
+    }
+
+    function setVolume(value) {
+        volume = Math.max(0, Math.min(100, Math.round(value)));
+        updateVolumeDisplay();
+        updateProfile();
+    }
+
     function render() {
         if (!panel) return;
         const list = panel.querySelector('.bell-sounds');
@@ -155,8 +171,7 @@
 
         updateProfile();
 
-        panel.querySelector('.bell-volume').value = volume;
-        panel.querySelector('.bell-value').textContent = volume + '%';
+        updateVolumeDisplay();
         panel.querySelector('.bell-mute').classList.toggle('active', isMuted);
 
         if (selected >= 0 && !sounds.includes(selected)) {
@@ -171,6 +186,7 @@
             clearTimeout(pending.timer);
             pending = null;
         }
+        if (stopVolumeDrag) stopVolumeDrag();
         host.remove();
         if (menuStyle) menuStyle.remove();
         menuStyle = null;
@@ -255,10 +271,19 @@
                         </div>
                         <div class="bell-card bell-volume-card">
                             <div class="bell-volume-head">
-                                <label for="bell-volume">Громкость</label>
+                                <span>Громкость</span>
                                 <output class="bell-value"></output>
                             </div>
-                            <input id="bell-volume" class="bell-volume" type="range" min="0" max="100" step="1">
+                            <div class="bell-volume-row">
+                                <button class="bell-volume-down" type="button" aria-label="Уменьшить громкость">-</button>
+                                <div class="bell-volume-control" role="slider" tabindex="0" aria-label="Громкость" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="bell-volume-track" aria-hidden="true">
+                                        <div class="bell-volume-fill"></div>
+                                        <div class="bell-volume-thumb"></div>
+                                    </div>
+                                </div>
+                                <button class="bell-volume-up" type="button" aria-label="Увеличить громкость">+</button>
+                            </div>
                             <div class="bell-volume-scale">
                                 <span>0%</span>
                                 <span>50%</span>
@@ -288,11 +313,45 @@
             render();
             send(0, selected, volume);
         });
-        panel.querySelector('.bell-volume').addEventListener('input', event => {
-            volume = Number(event.target.value);
-            panel.querySelector('.bell-value').textContent = volume + '%';
-            updateProfile();
+        const slider = panel.querySelector('.bell-volume-control');
+        const track = panel.querySelector('.bell-volume-track');
+        const updateFromMouse = event => {
+            const rect = track.getBoundingClientRect();
+            if (rect.width > 0) setVolume((event.clientX - rect.left) * 100 / rect.width);
+        };
+        slider.addEventListener('mousedown', event => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            slider.focus();
+            updateFromMouse(event);
+            if (stopVolumeDrag) stopVolumeDrag();
+            const move = event => updateFromMouse(event);
+            const stop = () => {
+                document.removeEventListener('mousemove', move, true);
+                document.removeEventListener('mouseup', stop, true);
+                window.removeEventListener('blur', stop);
+                stopVolumeDrag = null;
+            };
+            stopVolumeDrag = stop;
+            document.addEventListener('mousemove', move, true);
+            document.addEventListener('mouseup', stop, true);
+            window.addEventListener('blur', stop);
         });
+        slider.addEventListener('keydown', event => {
+            let next;
+            if (event.keyCode === 37 || event.keyCode === 40) next = volume - 1;
+            else if (event.keyCode === 38 || event.keyCode === 39) next = volume + 1;
+            else if (event.keyCode === 33) next = volume + 10;
+            else if (event.keyCode === 34) next = volume - 10;
+            else if (event.keyCode === 36) next = 0;
+            else if (event.keyCode === 35) next = 100;
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            setVolume(next);
+        });
+        panel.querySelector('.bell-volume-down').addEventListener('click', () => setVolume(volume - 10));
+        panel.querySelector('.bell-volume-up').addEventListener('click', () => setVolume(volume + 10));
         panel.querySelector('.bell-apply').addEventListener('click', () => send(1, selected, volume));
 
         root.appendChild(panel);
@@ -451,8 +510,13 @@
         #bell-settings .bell-mute.active { border-color: #a75268; background: #442433; color: #ff9aaf; }
         #bell-settings .bell-volume-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
         #bell-settings .bell-value { color: #c1b2ff; }
-        #bell-settings .bell-volume { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 18px 0 10px; border-radius: 6px; outline: none; background: #393d50; cursor: pointer; }
-        #bell-settings .bell-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border: 3px solid #9476ff; border-radius: 50%; background: #fff; }
+        #bell-settings .bell-volume-row { display: flex; align-items: center; margin: 8px 0 2px; }
+        #bell-settings .bell-volume-down, #bell-settings .bell-volume-up { flex: 0 0 30px; width: 30px; height: 30px; border: 1px solid #51496f; border-radius: 7px; color: #e7e8f4; background: #252838; font-size: 18px; line-height: 28px; text-align: center; }
+        #bell-settings .bell-volume-control { position: relative; display: block; flex: 1 1 auto; min-width: 0; height: 30px; margin: 0 6px; cursor: pointer; }
+        #bell-settings .bell-volume-track { position: absolute; top: 12px; left: 9px; width: calc(100% - 18px); height: 6px; border-radius: 6px; background: #393d50; pointer-events: none; }
+        #bell-settings .bell-volume-fill { height: 100%; border-radius: 6px; background: #9476ff; }
+        #bell-settings .bell-volume-thumb { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border: 3px solid #9476ff; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+        #bell-settings .bell-volume-control:focus { outline: 2px solid #c8baff; outline-offset: 2px; }
         #bell-settings .bell-volume-scale { display: flex; justify-content: space-between; color: #8b90a6; font-size: 10px; }
         #bell-settings .bell-status { min-height: 17px; color: #a8abc0; font-size: 12px; text-align: center; }
         #bell-settings .bell-status.error { color: #ff9aaf; }
