@@ -321,6 +321,10 @@
         });
     }
 
+    const fontStyle = document.createElement('style');
+    fontStyle.textContent = "@font-face { font-family: 'Bell Open Sans'; src: url('./assets/HassleOpenSans-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; }";
+    document.head.appendChild(fontStyle);
+
     const style = document.createElement('style');
     style.textContent = `
         #bell-settings {
@@ -336,10 +340,10 @@
             padding: 20px;
             color: var(--text);
             background: rgba(5, 6, 14, .78);
-            font: 14px/1.4 Arial, sans-serif;
+            font: 14px/1.4 'Bell Open Sans', 'Hassle Open Sans', Arial, sans-serif;
         }
         #bell-settings *, #bell-settings *::before, #bell-settings *::after { box-sizing: border-box; }
-        #bell-settings * { margin: 0; padding: 0; background: transparent; color: inherit; }
+        #bell-settings * { margin: 0; padding: 0; background: transparent; color: inherit; font-family: 'Bell Open Sans', 'Hassle Open Sans', Arial, sans-serif; }
         #bell-settings button, #bell-settings input { font: inherit; }
         #bell-settings button { -webkit-appearance: none; appearance: none; cursor: pointer; }
         #bell-settings svg { display: block; flex-shrink: 0; width: 18px; height: 18px; fill: currentColor; }
