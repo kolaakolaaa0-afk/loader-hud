@@ -4,7 +4,7 @@
     window.__bellMenuLoaded = true;
 
     let signal = 0, session = null, request = Math.floor(Math.random() * 2147483645), pending = null, settings = null, sounds = [];
-    let selected = -1, volume = 100, panel = null, host = null, loading = false, pollFailed = false;
+    let selected = -1, volume = 100, panel = null, host = null, menuStyle = null, loading = false, pollFailed = false;
     const startedAt = Date.now();
 
     function status(text, error) {
@@ -172,6 +172,8 @@
             pending = null;
         }
         host.remove();
+        if (menuStyle) menuStyle.remove();
+        menuStyle = null;
         host = null;
         panel = null;
         try {
@@ -197,8 +199,13 @@
         host = document.createElement('div');
         host.style.cssText = 'all:initial!important;position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:0!important;z-index:2147483646!important;display:block!important;pointer-events:auto!important';
         const root = typeof host.attachShadow === 'function' ? host.attachShadow({ mode: 'open' }) : host;
-        const menuStyle = style.cloneNode(true);
-        root.appendChild(menuStyle);
+        menuStyle = style.cloneNode(true);
+        if (root === host) {
+            menuStyle.textContent = protectStyles(style.textContent);
+            document.head.appendChild(menuStyle);
+        } else {
+            root.appendChild(menuStyle);
+        }
         panel = document.createElement('div');
         panel.id = 'bell-settings';
         panel.innerHTML = `
@@ -290,40 +297,28 @@
 
         root.appendChild(panel);
         document.body.appendChild(host);
-        if (root === host) {
-            if (!menuStyle.sheet) {
-                host.remove();
-                host = null;
-                panel = null;
-                return status('Не удалось загрузить стили меню Bell.', true);
-            }
-            protectStyles(menuStyle.sheet.cssRules);
-        }
         render();
 
         try {
             window.setCursorStatus('BellSettings', true);
         } catch (error) {
             host.remove();
+            if (menuStyle) menuStyle.remove();
+            menuStyle = null;
             host = null;
             panel = null;
             status('Не удалось включить курсор: ' + error.message, true);
         }
     }
 
-    function protectStyles(rules) {
-        for (let i = 0; i < rules.length; i++) {
-            const rule = rules[i];
-            if (rule.style && rule.selectorText) {
-                rule.selectorText = rule.selectorText.replace(/#bell-settings/g, '#bell-settings#bell-settings');
-                const properties = [];
-                for (let j = 0; j < rule.style.length; j++) properties.push(rule.style[j]);
-                for (const property of properties) {
-                    rule.style.setProperty(property, rule.style.getPropertyValue(property), 'important');
-                }
-            }
-            if (rule.cssRules) protectStyles(rule.cssRules);
-        }
+    function protectStyles(css) {
+        return css.replace(/([^{}]+)\{([^{}]*)\}/g, (match, selector, declarations) => {
+            if (selector.indexOf('#bell-settings') === -1) return match;
+            const protectedSelector = selector.replace(/#bell-settings/g, '#bell-settings#bell-settings');
+            const protectedDeclarations = declarations.replace(/([^;{}]+):([^;{}]+)(;|$)/g,
+                (declaration, property, value, end) => property + ':' + value.replace(/\s+$/, '') + ' !important' + end);
+            return protectedSelector + '{' + protectedDeclarations + '}';
+        });
     }
 
     const style = document.createElement('style');
