@@ -195,13 +195,10 @@
         volume = settings.volume;
 
         host = document.createElement('div');
-        if (typeof host.attachShadow !== 'function') {
-            host = null;
-            return status('Встроенный браузер не поддерживает интерфейс Bell.', true);
-        }
-        host.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483646!important;display:block!important;pointer-events:auto!important';
-        const shadow = host.attachShadow({ mode: 'open' });
-        shadow.appendChild(style.cloneNode(true));
+        host.style.cssText = 'all:initial!important;position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:0!important;z-index:2147483646!important;display:block!important;pointer-events:auto!important';
+        const root = typeof host.attachShadow === 'function' ? host.attachShadow({ mode: 'open' }) : host;
+        const menuStyle = style.cloneNode(true);
+        root.appendChild(menuStyle);
         panel = document.createElement('div');
         panel.id = 'bell-settings';
         panel.innerHTML = `
@@ -291,8 +288,17 @@
         });
         panel.querySelector('.bell-apply').addEventListener('click', () => send(1, selected, volume));
 
-        shadow.appendChild(panel);
+        root.appendChild(panel);
         document.body.appendChild(host);
+        if (root === host) {
+            if (!menuStyle.sheet) {
+                host.remove();
+                host = null;
+                panel = null;
+                return status('Не удалось загрузить стили меню Bell.', true);
+            }
+            protectStyles(menuStyle.sheet.cssRules);
+        }
         render();
 
         try {
@@ -305,6 +311,21 @@
         }
     }
 
+    function protectStyles(rules) {
+        for (let i = 0; i < rules.length; i++) {
+            const rule = rules[i];
+            if (rule.style && rule.selectorText) {
+                rule.selectorText = rule.selectorText.replace(/#bell-settings/g, '#bell-settings#bell-settings');
+                const properties = [];
+                for (let j = 0; j < rule.style.length; j++) properties.push(rule.style[j]);
+                for (const property of properties) {
+                    rule.style.setProperty(property, rule.style.getPropertyValue(property), 'important');
+                }
+            }
+            if (rule.cssRules) protectStyles(rule.cssRules);
+        }
+    }
+
     const style = document.createElement('style');
     style.textContent = `
         #bell-settings {
@@ -313,7 +334,7 @@
             --muted: #9a9eb5;
             --line: rgba(179, 173, 220, .14);
             position: fixed;
-            inset: 0;
+            top: 0; right: 0; bottom: 0; left: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -323,11 +344,12 @@
             font: 14px/1.4 Arial, sans-serif;
         }
         #bell-settings *, #bell-settings *::before, #bell-settings *::after { box-sizing: border-box; }
-        #bell-settings * { margin: 0; padding: 0; }
+        #bell-settings * { margin: 0; padding: 0; background: transparent; color: inherit; }
         #bell-settings button, #bell-settings input { font: inherit; }
         #bell-settings button { -webkit-appearance: none; appearance: none; cursor: pointer; }
         #bell-settings svg { display: block; flex-shrink: 0; width: 18px; height: 18px; fill: currentColor; }
-        #bell-settings .bell-backdrop { position: absolute; inset: 0; }
+        #bell-settings svg path { fill: inherit; }
+        #bell-settings .bell-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
         #bell-settings .bell-panel {
             position: relative;
             display: flex;
@@ -350,7 +372,8 @@
             background: linear-gradient(110deg, #211c3e, #141522 62%);
             border-bottom: 1px solid var(--line);
         }
-        #bell-settings .bell-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        #bell-settings .bell-heading { display: flex; align-items: center; min-width: 0; }
+        #bell-settings .bell-heading .bell-logo { margin-right: 14px; }
         #bell-settings .bell-logo, #bell-settings .bell-preview-icon, #bell-settings .bell-sound-icon {
             display: flex;
             align-items: center;
@@ -382,22 +405,22 @@
         #bell-settings .bell-badge.saved { color: #71dda9; border-color: rgba(74,203,143,.3); background: rgba(74,203,143,.12); }
         #bell-settings .bell-badge.modified { color: #ffc57d; border-color: rgba(255,185,93,.3); background: rgba(255,185,93,.1); }
         #bell-settings .bell-sounds {
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 66px;
-            align-content: start; gap: 10px; min-height: 150px; max-height: 338px; padding: 2px;
+            display: flex; flex-wrap: wrap; align-content: flex-start;
+            min-height: 150px; max-height: 338px; padding: 2px;
             overflow-y: auto; scrollbar-color: #51496f transparent; scrollbar-width: thin;
         }
         #bell-settings .bell-sounds::-webkit-scrollbar { width: 5px; }
         #bell-settings .bell-sounds::-webkit-scrollbar-thumb { background: #51496f; border-radius: 6px; }
-        #bell-settings .bell-empty { grid-column: 1 / -1; padding: 18px; border: 1px dashed #494456; border-radius: 12px; color: var(--muted); text-align: center; font-size: 12px; }
+        #bell-settings .bell-empty { width: 100%; padding: 18px; border: 1px dashed #494456; border-radius: 12px; color: var(--muted); text-align: center; font-size: 12px; }
         #bell-settings .bell-sound {
-            display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 66px;
+            display: flex; align-items: center; width: calc(50% - 10px); min-width: 0; height: 66px; margin: 0 10px 10px 0;
             padding: 10px; overflow: hidden; border: 1px solid #303345; border-radius: 12px;
             background: #1a1d2b; color: var(--text); text-align: left;
             transition: background .15s, border-color .15s;
         }
         #bell-settings .bell-sound:hover { background: #25283a; border-color: #625781; }
         #bell-settings .bell-sound.active { background: #292244; border-color: #987dff; box-shadow: inset 0 0 0 1px rgba(152,125,255,.2); }
-        #bell-settings .bell-sound-icon { width: 36px; height: 36px; border-radius: 10px; color: #aaaec5; background: #282c3c; }
+        #bell-settings .bell-sound-icon { width: 36px; height: 36px; margin-right: 10px; border-radius: 10px; color: #aaaec5; background: #282c3c; }
         #bell-settings .bell-sound-icon svg { width: 17px; height: 17px; }
         #bell-settings .bell-sound.active .bell-sound-icon { background: #8062ee; color: #fff; }
         #bell-settings .bell-sound-info { display: block; flex: 1; min-width: 0; }
@@ -407,7 +430,8 @@
         #bell-settings .bell-sound-tag { flex-shrink: 0; color: #b8a8ff; font-size: 10px; font-weight: 700; }
         #bell-settings .bell-sound-tag svg { width: 14px; height: 14px; }
         #bell-settings .bell-library-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 20px; color: #7d829a; font-size: 11px; }
-        #bell-settings aside { display: flex; flex: 0 0 38%; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; background: #0c0e18; border-left: 1px solid var(--line); }
+        #bell-settings aside { display: flex; flex: 0 0 38%; flex-direction: column; min-width: 0; padding: 24px; background: #0c0e18; border-left: 1px solid var(--line); }
+        #bell-settings aside > * + * { margin-top: 12px; }
         #bell-settings .bell-card { padding: 16px; border: 1px solid #303345; border-radius: 15px; background: #1a1d2b; }
         #bell-settings .bell-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         #bell-settings .bell-card-top small { color: #9399b1; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
@@ -418,9 +442,10 @@
         #bell-settings .bell-preview-icon.muted { color: #a0a4b8; background: #303344; box-shadow: none; }
         #bell-settings .bell-current { font-size: 16px; }
         #bell-settings .bell-preview-sub { margin-top: 4px; color: var(--muted); font-size: 12px; }
-        #bell-settings .bell-btn-row { display: flex; gap: 8px; }
-        #bell-settings .bell-btn { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 40px; padding: 8px; border: 1px solid #393d50; border-radius: 10px; background: #252838; color: #e7e8f4; font-size: 12px; font-weight: 700; }
-        #bell-settings .bell-btn svg { width: 14px; height: 14px; }
+        #bell-settings .bell-btn-row { display: flex; }
+        #bell-settings .bell-btn { display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-width: 0; min-height: 40px; padding: 8px; border: 1px solid #393d50; border-radius: 10px; background: #252838; color: #e7e8f4; font-size: 12px; font-weight: 700; }
+        #bell-settings .bell-btn + .bell-btn { margin-left: 8px; }
+        #bell-settings .bell-btn svg { width: 14px; height: 14px; margin-right: 6px; }
         #bell-settings .bell-btn:hover { background: #343749; }
         #bell-settings .bell-replay { border-color: #7059c9; background: #332a55; color: #ddd4ff; }
         #bell-settings .bell-replay:hover { background: #45366f; }
@@ -432,7 +457,8 @@
         #bell-settings .bell-volume-scale { display: flex; justify-content: space-between; color: #8b90a6; font-size: 10px; }
         #bell-settings .bell-status { min-height: 17px; color: #a8abc0; font-size: 12px; text-align: center; }
         #bell-settings .bell-status.error { color: #ff9aaf; }
-        #bell-settings .bell-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+        #bell-settings .bell-actions { display: flex; flex-direction: column; margin-top: auto; }
+        #bell-settings .bell-cancel { margin-top: 8px; }
         #bell-settings .bell-apply, #bell-settings .bell-cancel { min-height: 42px; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700; }
         #bell-settings .bell-apply { border: 0; color: #fff; background: linear-gradient(110deg,#916fff,#6749e7); box-shadow: 0 7px 20px rgba(124,92,255,.25); }
         #bell-settings .bell-apply:hover { background: linear-gradient(110deg,#a38aff,#795cf3); }
@@ -449,7 +475,7 @@
         }
         @media (max-width: 420px) {
             #bell-settings header { padding: 16px; }
-            #bell-settings .bell-sounds { grid-template-columns: 1fr; }
+            #bell-settings .bell-sound { width: calc(100% - 10px); }
             #bell-settings .bell-subtitle { display: none; }
         }
     `;
