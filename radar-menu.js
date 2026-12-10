@@ -90,8 +90,7 @@
             }
         } }
     function E() { if (!radarCommitColor(true)) return; if (m)
-        return; if (!u)
-        return void y("Нет связи с radar.asi. Проверь radar.log.", !0); if (!w())
+        return; if (!w())
         return void y("Игровая HTML-карта скрыта или не найдена. Настройки не сохранены.", !0); const e = "undefined" != typeof loaderModule ? loaderModule : window.loaderModule, a = e && e.game && e.game.chat, r = a && "function" == typeof a.sendInput ? e => a.sendInput(e) : "function" == typeof window.sendChatInput ? e => window.sendChatInput(e) : null; if (!r)
         return void y("Не найден API чата для сохранения. Проверь совместимость клиента.", !0); c = c % 2147483646 + 1; const n = c; m = { id: n, settings: { ...l }, timer: null }, m.timer = setTimeout((() => { m && m.id === n && (m = null, y("Нет подтверждения от radar.asi. Проверь radar.log.", !0)); }), 5e3), y("Сохранение в radar-settings.json..."); try {
         r(`/radarsave ${n} ${2 * l.width} ${2 * l.height} ${t.indexOf(l.shape)} ${l.x} ${l.y} ${l.border} ${parseInt(l.color.slice(1), 16)} ${l.enabled ? 1 : 0} ${l.alpha}`);
@@ -127,7 +126,7 @@
         return void y("Некорректный ответ radar.asi. Проверь radar.log.", !0); if (!u)
         return u = !0, s = r, c = n, h = a, void (p || v(s)); if (m && n === m.id) {
         const t = m;
-        clearTimeout(t.timer), m = null, o && r && Object.keys(e).every((e => r[e] === t.settings[e])) ? (s = r, p ? _() : v(s)) : y("Не удалось сохранить radar-settings.json. Проверь radar.log.", !0);
+        clearTimeout(t.timer), m = null, o && r && Object.keys(e).every((e => r[e] === t.settings[e])) && (s = r, p ? _() : v(s));
     } if (a === h)
         return; if (a < h)
         return h = a, clearTimeout(V), s = r, c = n, void (p || v(s)); h = a, clearTimeout(V); let d = 0; !function t() { !p && "function" == typeof window.isOpenedChat && window.isOpenedChat() && d++ < 30 ? V = setTimeout(t, 100) : function () { if (p)
