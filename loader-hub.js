@@ -15,7 +15,7 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
@@ -27,7 +27,7 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
                 urls: [
@@ -38,7 +38,7 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: false, screentime: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -52,7 +52,7 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: false, screentime: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
@@ -60,7 +60,7 @@
             {
                 id: 5,
                 name: 'Performance / Lite Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-5/hud.css',
                 urls: []
