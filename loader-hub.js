@@ -15,6 +15,7 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
@@ -26,6 +27,7 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
                 urls: [
@@ -36,6 +38,7 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -49,6 +52,7 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
@@ -56,6 +60,7 @@
             {
                 id: 5,
                 name: 'Performance / Lite Pack',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-5/hud.css',
                 urls: []
@@ -67,9 +72,11 @@
     const stagedAssets = window.RADMIR_ASI_ASSETS;
     if (stagedAssets && window.RADMIR_ASI_BUILD_CONFIG) {
         const config = window.RADMIR_ASI_BUILD_CONFIG;
+        const siteBuild = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(config.id));
         SITE_CONFIG.builds = [{
             id: config.id,
             name: config.name,
+            CMD: siteBuild ? siteBuild.CMD : undefined,
             cssMatch: config.cssMatch,
             preserveOriginalCss: config.preserveOriginalCss,
             cssOverrideUrl: 'local-hud.css',
@@ -1122,12 +1129,14 @@
         if (!document.body) {
             currentBuildId = Number(id ?? DEFAULT_BUILD_ID);
             window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+            document.dispatchEvent(new Event('wbm-build-changed'));
             return;
         }
 
         const seq = ++loadSeq;
         currentBuildId = Number(id);
         window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+        document.dispatchEvent(new Event('wbm-build-changed'));
 
         clearPending();
         resetBuildGuards();
@@ -1227,6 +1236,7 @@
             currentBuildId = Number(id);
             window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
             if (!document.body) {
+                document.dispatchEvent(new Event('wbm-build-changed'));
                 document.addEventListener('DOMContentLoaded', () => loadById(currentBuildId), { once: true });
                 return;
             }
@@ -1245,6 +1255,7 @@
             return fetchBuildCss(build);
         }
     };
+    document.dispatchEvent(new Event('wbm-build-changed'));
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start, { once: true });
