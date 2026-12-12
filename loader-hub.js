@@ -38,7 +38,7 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, binder: false },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
