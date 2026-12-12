@@ -11,5 +11,10 @@
     { "id": "menu", "url": "https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/hassle-2.0/wbm-menu-hassle.js" },
     { "id": "bell", "url": "https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/hassle-2.0/bell-menu-hassle.js" },
     { "id": "font", "url": "https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/hassle-2.0/OpenSans-Regular.ttf" }
-  ]
+  ],
+  "social": {
+    "telegram": "",
+    "youtube": "",
+    "discord": ""
+  }
 }
