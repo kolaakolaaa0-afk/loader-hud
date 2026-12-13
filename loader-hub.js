@@ -293,21 +293,49 @@
         return parse(0, css.length);
     }
 
+    const interfaceCssCache = new Map();
+
+    function snapshotCssRules(rules) {
+        return Array.from(rules, (rule) => {
+            if (rule.type === 1 && typeof rule.selectorText === 'string') {
+                return { type: rule.type, selectorText: rule.selectorText, style: { cssText: rule.style.cssText } };
+            }
+            if (rule.cssRules) return { type: rule.type, cssText: rule.cssText, cssRules: snapshotCssRules(rule.cssRules) };
+            return { type: rule.type, cssText: rule.cssText };
+        });
+    }
+
     function parseAndFilterCss(css, settings, requireCategories = true, source = '') {
-        const style = document.createElement('style');
-        style.media = 'not all';
-        style.dataset.radmirCssProbe = '1';
-        style.textContent = css;
-        (document.head || document.documentElement).appendChild(style);
-        try {
-            const rules = style.sheet ? style.sheet.cssRules : parseCssText(css);
+        let cached = interfaceCssCache.get(source);
+        if (!cached || cached.css !== css) {
+            const style = document.createElement('style');
+            style.media = 'not all';
+            style.dataset.radmirCssProbe = '1';
+            style.textContent = css;
+            (document.head || document.documentElement).appendChild(style);
+            try {
+            if (!style.sheet) throw new Error('CSSOM unavailable');
+                const rules = style.sheet ? snapshotCssRules(style.sheet.cssRules) : parseCssText(css);
+                cached = { css, rules, variants: new Map() };
+                interfaceCssCache.set(source, cached);
+            } finally { style.remove(); }
+        }
+        const key = INTERFACE_NAMES.map((name) => settings[name] ? '1' : '0').join('');
+        let variant = cached.variants.get(key);
+        if (!variant) {
             const counts = { hud: 0, inventory: 0, dialog: 0 };
-            const output = filterCssRules(rules, settings, counts, source);
-            INTERFACE_NAMES.forEach((name) => {
+            const output = filterCssRules(style.sheet.cssRules, settings, counts, source);
+            const output = filterCssRules(cached.rules, settings, counts, source);
+            variant = { output, counts };
+            cached.variants.set(key, variant);
+        }
+        INTERFACE_NAMES.forEach((name) => {
                 if (requireCategories && !settings[name] && !counts[name]) throw new Error(`CSS rules for ${name} were not found; safe separation is unverified`);
-            });
+            if (requireCategories && !settings[name] && !variant.counts[name]) throw new Error(`CSS rules for ${name} were not found; safe separation is unverified`);
+        });
             return output;
         } finally { style.remove(); }
+        return variant.output;
     }
 
     function hudSuppressionRule(style) {
@@ -354,9 +382,19 @@
             if (theme.textContent !== filtered) theme.textContent = filtered;
         }
         const oldStyle = document.getElementById('radmir-old-hud-styles');
+        if (oldStyle && oldStyle.sheet) {
+            for (const rule of Array.from(oldStyle.sheet.cssRules)) {
         if (oldStyle && (!settings.hud || oldStyle.textContent.includes('radmir-hub-native-hud'))) {
             const original = 'body.radmir-old-hud-active #app .hud-radmir-info';
             const guarded = 'body.radmir-old-hud-active:not(.radmir-hub-native-hud) #app .hud-radmir-info';
+                if (!settings.hud && rule.selectorText === original) {
+                    rule.selectorText = guarded;
+                    if (rule.selectorText !== guarded) throw new Error('Cannot disable native HUD suppression rule');
+                } else if (settings.hud && rule.selectorText === guarded) {
+                    rule.selectorText = original;
+                    if (rule.selectorText !== original) throw new Error('Cannot restore native HUD suppression rule');
+                }
+            }
             const rule = hudSuppressionRule(oldStyle);
             const selector = settings.hud ? original : guarded;
             if (rule.selectorText !== selector) oldStyle.textContent = oldStyle.textContent.slice(0, rule.start) + selector + ' ' + oldStyle.textContent.slice(rule.headerEnd);
@@ -387,6 +425,9 @@
                 if (name === 'hud') {
                     const style = document.getElementById('radmir-old-hud-styles');
                     const hud = document.querySelector('#hud.old-hud');
+                    if (!style || !hud || !style.sheet || !Array.from(style.sheet.cssRules).some((r) => /body\.radmir-old-hud-active(?:\:not\(\.radmir-hub-native-hud\))? #app \.hud-radmir-info/.test(r.selectorText || ''))) {
+                        throw new Error('Verified custom HUD and native HUD suppression rule not found; wait for build load');
+                    }
                     if (!style || !hud) throw new Error('Кастомный HUD ещё не загружен.');
                     hudSuppressionRule(style);
                 }
@@ -425,6 +466,7 @@
             links: Array.from(document.querySelectorAll('link')).map((el) => ({
                 el, disabled: el.disabled, replaced: el.dataset.radmirCssReplaced, wasDisabled: el.dataset.radmirWasDisabled
             })),
+            rules: old && old.sheet ? Array.from(old.sheet.cssRules).filter((rule) => rule.selectorText).map((rule) => [rule, rule.selectorText]) : [],
             oldStyle: old, oldStyleText: old && old.textContent,
             nativeHud: document.body && document.body.classList.contains('radmir-hub-native-hud')
         };
@@ -449,6 +491,7 @@
             if (replaced === undefined) delete el.dataset.radmirCssReplaced; else el.dataset.radmirCssReplaced = replaced;
             if (wasDisabled === undefined) delete el.dataset.radmirWasDisabled; else el.dataset.radmirWasDisabled = wasDisabled;
         });
+        snapshot.rules.forEach(([rule, selector]) => { if (rule.selectorText !== selector) rule.selectorText = selector; });
         if (snapshot.oldStyle && snapshot.oldStyle.textContent !== snapshot.oldStyleText) snapshot.oldStyle.textContent = snapshot.oldStyleText;
         if (document.body) document.body.classList.toggle('radmir-hub-native-hud', Boolean(snapshot.nativeHud));
     }
@@ -1550,6 +1593,7 @@
         if (!getBuildById(id)) throw new Error(`Build ID ${id} not found`);
         if (Number(id) !== interfaceBuildId) {
             if (gameCssFetched) throw new Error('Build change requires a page reload: the game stylesheet was already requested as text');
+            updateInjectedInterfaceStyles({ hud: true, inventory: true, dialog: true });
             if (typeof document.getElementById === 'function') updateInjectedInterfaceStyles({ hud: true, inventory: true, dialog: true });
             interfaceBuildId = Number(id);
             interfaceState = readInterfaceSettings(interfaceBuildId);
