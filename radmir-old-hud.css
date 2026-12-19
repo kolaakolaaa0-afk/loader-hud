@@ -1,4 +1,4 @@
- @font-face {
+@font-face {
           font-family: 'GothamPro Light Italic';
           src: url('https://raw.githubusercontent.com/Fonts-Limit/Fonts/main/gothampro_lightitalic.ttf') format('truetype');
           font-weight: 300;
@@ -369,7 +369,7 @@
         .old-param.breath .old-param__icon { width: .85vh; height: .95vh; }
         .old-wanted {
           position: relative;
-          margin-right: 9.6vh;
+          margin-right: 8.5vh;
           margin-top: 0vh;
         }
 
