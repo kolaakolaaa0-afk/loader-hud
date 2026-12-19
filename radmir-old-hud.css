@@ -260,7 +260,7 @@
         .old-params {
           height: 13.5vh;
           position: relative;
-          left: -1vh;
+          left: -15vw;
           z-index: 1;
         }
 
@@ -371,6 +371,7 @@
           position: relative;
           margin-right: 6vh;
           margin-top: 1vh;
+          top: -10vh;
         }
 
         .old-wanted__back {
