@@ -201,7 +201,7 @@
         }
         
         .old-main {
-          margin-top: 7.46vh;
+          margin-top: .46vh;
           margin-right: 3.46vh;
         }
         
@@ -260,7 +260,7 @@
         .old-params {
           height: 13.5vh;
           position: relative;
-          left: 3vw;
+          left: -0.8vh;
           z-index: 1;
         }
 
