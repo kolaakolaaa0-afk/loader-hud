@@ -1,0 +1,10 @@
+{
+  "news": [
+    {
+      "title": "Заголовок новости",
+      "image": "https://raw.githubusercontent.com/OWNER/REPOSITORY/main/news/photo.jpg",
+      "description": "Короткое описание новости",
+      "url": "https://example.com/news"
+    }
+  ]
+}
