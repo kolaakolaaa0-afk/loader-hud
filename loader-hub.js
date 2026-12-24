@@ -14,8 +14,8 @@
         builds: [
             {
                 id: 1,
-                name: 'MANSORY PACK v12',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                name: 'MANSORY PACK v1',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true, graphics: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
@@ -27,7 +27,7 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true, graphics: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
@@ -38,7 +38,7 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true, graphics: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -52,7 +52,7 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true, graphics: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
@@ -60,7 +60,7 @@
             {
                 id: 5,
                 name: 'By Mansory?',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true, graphics: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -69,20 +69,6 @@
                 },
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
-                ]
-            },
-            {
-                id: 6,
-                name: 'HASSSLE OLD',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
-                cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.css',
-                assetsUrls: {
-                    radmir: '',
-                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.js'
-                },
-                urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.js'
                 ]
             }
         ]
@@ -130,6 +116,10 @@
 
     const INTERFACE_NAMES = ['hud', 'inventory', 'dialog', 'radar'];
     const INTERFACE_KEY = 'radmir-build-interface-v1:';
+    const SPEEDOMETER_KEY = 'radmir-build-speedometer-style-v1:';
+    const SPEEDOMETER_STYLES = new Set(['standard', 'legacy56', 'custom1', 'custom2', 'custom3']);
+    let speedometerStyle = 'standard';
+    let speedometerStorageError = '';
     let interfaceStorageError = '';
     let interfaceState = readInterfaceSettings(currentBuildId);
     let pendingInterfaceReload = false;
@@ -162,6 +152,52 @@
     function interfaceNeedsNativeCss(settings) {
         return INTERFACE_NAMES.some((name) => !settings[name]);
     }
+
+    function applySpeedometerStyle() {
+        if (!document.body) return;
+        document.body.dataset.radmirSpeedometerStyle = speedometerStyle;
+        let style = document.getElementById('radmir-speedometer-style');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'radmir-speedometer-style';
+            (document.head || document.documentElement).appendChild(style);
+        }
+        style.textContent = `
+            body[data-radmir-speedometer-style="legacy56"] #app .hud-hassle-speedometer { display:none !important; }
+            body[data-radmir-speedometer-style="legacy56"] #app .hud-radmir-speedometer { display:flex !important; }
+            body[data-radmir-speedometer-style^="custom"] #app .hud-radmir-speedometer { display:none !important; }
+            body[data-radmir-speedometer-style^="custom"] #app .hud-hassle-speedometer { display:flex !important; }
+            body[data-radmir-speedometer-style="custom1"] #app .hud-hassle-speedometer { filter:saturate(1.25) contrast(1.05); }
+            body[data-radmir-speedometer-style="custom2"] #app .hud-hassle-speedometer { filter:hue-rotate(18deg) saturate(.9); }
+            body[data-radmir-speedometer-style="custom3"] #app .hud-hassle-speedometer { filter:grayscale(.45) contrast(1.1); }
+        `;
+    }
+
+    function readSpeedometerStyle(id) {
+        speedometerStorageError = '';
+        try {
+            const value = window.localStorage.getItem(SPEEDOMETER_KEY + id);
+            if (value !== null && !SPEEDOMETER_STYLES.has(value)) throw new Error('Некорректный стиль спидометра для сборки ' + id + '.');
+            speedometerStyle = value || 'standard';
+        } catch (error) {
+            speedometerStorageError = error.message || String(error);
+            console.error('[RadmirBuildHub] Не удалось прочитать стиль спидометра:', speedometerStorageError);
+            speedometerStyle = 'standard';
+        }
+        applySpeedometerStyle();
+    }
+
+    function setSpeedometerStyle(value) {
+        if (!SPEEDOMETER_STYLES.has(value)) throw new Error('Неизвестный стиль спидометра.');
+        try { window.localStorage.setItem(SPEEDOMETER_KEY + currentBuildId, value); }
+        catch (error) { throw new Error('Не удалось сохранить стиль спидометра: ' + (error.message || error)); }
+        speedometerStyle = value;
+        speedometerStorageError = '';
+        applySpeedometerStyle();
+        return speedometerStyle;
+    }
+
+    readSpeedometerStyle(currentBuildId);
 
     function splitSelectors(text) {
         const result = [];
@@ -706,6 +742,7 @@
         styleEl.dataset.buildId = String(build.id);
         if (styleEl.textContent !== css) styleEl.textContent = css;
         if (head.lastElementChild !== styleEl) head.appendChild(styleEl);
+        applySpeedometerStyle();
     }
 
     function syncReplacedLinksForCurrentBuild() {
@@ -745,8 +782,8 @@
 
     function installCssInterceptor() {
         if (interceptorInstalled) return;
-
         interceptorInstalled = true;
+
         const rootTarget = document.documentElement || document;
         if (rootTarget && typeof MutationObserver === 'function') {
             const observer = new MutationObserver((mutations) => {
@@ -866,9 +903,9 @@
             rawList.push(item.url);
         }
 
-        return Array.from(new Set(rawList
+        return rawList
             .map((u) => (typeof u === 'string' ? u.trim() : ''))
-            .filter(Boolean)));
+            .filter(Boolean);
     }
 
     function ensureUi() {
@@ -1546,36 +1583,6 @@
         return `${base}${sep}t=${Date.now()}${hash}`;
     }
 
-    function loadModuleAsset(rawUrl, finalUrl, onDone, onError) {
-        const fetchModuleText = nativeFetch
-            ? nativeFetch(finalUrl).then((res) => {
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                return res.text();
-            })
-            : new Promise((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-                xhr.open('GET', finalUrl, true);
-                xhr.timeout = LOAD_TIMEOUT_MS;
-                xhr.onload = () => xhr.status >= 200 && xhr.status < 300
-                    ? resolve(xhr.responseText)
-                    : reject(new Error(`HTTP ${xhr.status}`));
-                xhr.onerror = () => reject(new Error('Module network error'));
-                xhr.ontimeout = () => reject(new Error('Module timeout'));
-                xhr.send();
-            });
-
-        fetchModuleText.then((text) => {
-            const rewritten = text.replace(/(\b(?:from|import)\s*)(["'])(\.\/[^"']+\.js)\2/g, (match, prefix, quote, specifier) => {
-                const name = specifier.replace(/^\.\//, '');
-                const pakUrl = new URL(`./assets/${name}`, document.baseURI).href;
-                return `${prefix}${quote}${pakUrl}${quote}`;
-            });
-            const blob = new Blob([rewritten], { type: 'text/javascript' });
-            const blobUrl = URL.createObjectURL(blob);
-            return import(blobUrl).finally(() => URL.revokeObjectURL(blobUrl));
-        }).then(onDone).catch(onError);
-    }
-
     function loadSingleAsset(rawUrl, index, total, seq, onDone) {
         const cleanUrl = rawUrl.trim();
         const isCss = /\.css(\?|#|$)/i.test(cleanUrl);
@@ -1597,29 +1604,14 @@
 
         clearTimeout(timeoutTimer);
         let settled = false;
-        if (!isCss) {
-            timeoutTimer = setTimeout(() => {
-                if (settled || seq !== loadSeq) return;
-                settled = true;
-                failLoad(`Таймаут (${index + 1}/${total})`);
-            }, LOAD_TIMEOUT_MS);
-            loadModuleAsset(cleanUrl, finalUrl, () => {
-                if (settled || seq !== loadSeq) return;
-                settled = true;
-                clearTimeout(timeoutTimer);
-                setProgress(Math.min(99, ((index + 1) / total) * 100));
-                onDone();
-            }, (error) => {
-                if (settled || seq !== loadSeq) return;
-                settled = true;
-                clearTimeout(timeoutTimer);
-                failLoad(`Ошибка файла ${index + 1}/${total}: ${error.message || error}`);
-            });
-            return;
+        const el = document.createElement(isCss ? 'link' : 'script');
+        if (isCss) {
+            el.rel = 'stylesheet';
+            el.href = finalUrl;
+        } else {
+            el.src = finalUrl;
+            el.async = false;
         }
-        const el = document.createElement('link');
-        el.rel = 'stylesheet';
-        el.href = finalUrl;
         el.dataset.radmirActiveBuild = '1';
         activeElement = el;
 
@@ -1656,6 +1648,7 @@
             if (typeof document.getElementById === 'function') updateInjectedInterfaceStyles({ hud: true, inventory: true, dialog: true, radar: true });
             interfaceBuildId = Number(id);
             interfaceState = readInterfaceSettings(interfaceBuildId);
+            readSpeedometerStyle(interfaceBuildId);
             pendingInterfaceReload = false;
             interfaceFailure = '';
         }
@@ -1783,6 +1776,14 @@
             status: interfaceStatus,
             isReady: () => buildReady
         },
+        speedometerStyle: {
+            get() {
+                if (speedometerStorageError) throw new Error(speedometerStorageError);
+                return speedometerStyle;
+            },
+            set: setSpeedometerStyle,
+            values: ['standard', 'legacy56', 'custom1', 'custom2', 'custom3']
+        },
         loadById: (id) => {
             loadById(Number(id));
             if (!document.body) {
@@ -1803,6 +1804,7 @@
             return fetchBuildCss(build);
         }
     };
+    document.addEventListener('DOMContentLoaded', applySpeedometerStyle, { once: true });
     document.dispatchEvent(new Event('wbm-build-changed'));
 
     if (document.readyState === 'loading') {
