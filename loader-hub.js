@@ -15,9 +15,10 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -26,8 +27,9 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -36,11 +38,12 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
-                    hassle: ''
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year.js',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year-hassle.js'
                 },
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -49,16 +52,38 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
             },
             {
                 id: 5,
-                name: 'Performance / Lite Pack',
+                name: 'By Mansory?',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                assetsUrls: {
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-radmir.js',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-hassle.js'
+                },
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
+                ]
+            },
+            {
+                id: 6,
+                name: 'HASSSLE OLD',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.css',
+                assetsUrls: {
+                    radmir: '',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.js'
+                },
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/Hud.js'
+                ]
             }
         ]
     };
@@ -67,9 +92,11 @@
     const stagedAssets = window.RADMIR_ASI_ASSETS;
     if (stagedAssets && window.RADMIR_ASI_BUILD_CONFIG) {
         const config = window.RADMIR_ASI_BUILD_CONFIG;
+        const siteBuild = SITE_CONFIG.builds.find((b) => Number(b.id) === Number(config.id));
         SITE_CONFIG.builds = [{
             id: config.id,
             name: config.name,
+            CMD: siteBuild ? siteBuild.CMD : undefined,
             cssMatch: config.cssMatch,
             preserveOriginalCss: config.preserveOriginalCss,
             cssOverrideUrl: 'local-hud.css',
@@ -96,9 +123,434 @@
     let currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
     let startedOnce = false;
     let buildStarted = false;
+    let buildReady = false;
 
     const cssCacheByBuild = Object.create(null);
     const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
+
+    const INTERFACE_NAMES = ['hud', 'inventory', 'dialog', 'radar'];
+    const INTERFACE_KEY = 'radmir-build-interface-v1:';
+    let interfaceStorageError = '';
+    let interfaceState = readInterfaceSettings(currentBuildId);
+    let pendingInterfaceReload = false;
+    let interfaceFailure = '';
+    let gameCssFetched = false;
+    let interfaceBuildId = currentBuildId;
+    const themeOriginals = new WeakMap();
+    const injectedInterfaceStyleIds = ['radmir-interface-theme', 'radmir-user-build-css', 'hassle-dialog-theme'];
+
+    function readInterfaceSettings(id) {
+        const result = { hud: true, inventory: true, dialog: true, radar: true };
+        interfaceStorageError = '';
+        try {
+            const raw = window.localStorage.getItem(INTERFACE_KEY + id);
+            if (raw === null) return result;
+            const saved = JSON.parse(raw);
+            if (!saved || typeof saved !== 'object' || Array.isArray(saved) ||
+                INTERFACE_NAMES.some((name) => name !== 'radar' && typeof saved[name] !== 'boolean') ||
+                (saved.radar !== undefined && typeof saved.radar !== 'boolean')) {
+                throw new Error('expected interface booleans');
+            }
+            INTERFACE_NAMES.forEach((name) => { if (saved[name] !== undefined) result[name] = saved[name]; });
+        } catch (error) {
+            interfaceStorageError = `Cannot read settings for build ${id}: ${error.message || error}. Repair storage and reload.`;
+            console.error('[RadmirBuildHub]', interfaceStorageError);
+        }
+        return result;
+    }
+
+    function interfaceNeedsNativeCss(settings) {
+        return INTERFACE_NAMES.some((name) => !settings[name]);
+    }
+
+    function splitSelectors(text) {
+        const result = [];
+        let start = 0, depth = 0, quote = '';
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (quote) {
+                if (c === '\\') i++;
+                else if (c === quote) quote = '';
+            } else if (c === '"' || c === "'") quote = c;
+            else if (c === '(' || c === '[') depth++;
+            else if (c === ')' || c === ']') depth--;
+            else if (c === ',' && depth === 0) {
+                result.push(text.slice(start, i).trim());
+                start = i + 1;
+            }
+        }
+        if (quote || depth !== 0) throw new Error('CSS selector could not be parsed');
+        result.push(text.slice(start).trim());
+        return result;
+    }
+
+    function selectorCategory(selector, source) {
+        // Only these verified class families belong to the interface switches.
+        const classes = Array.from(selector.matchAll(/\.([\w-]+)/g), (match) => match[1]);
+        const found = new Set();
+        if (classes.some((name) => /^old-(?:hud|top|logo|bonus|main|money|params|param|progress|weapon|ammo|wanted|radar|zz|freeze)(?:$|[-_])/.test(name))) found.add('hud');
+        if (classes.some((name) => /^inventory(?:$|[-_])/.test(name))) found.add('inventory');
+        if (classes.some((name) => /^(?:modal(?:$|[-_])|window-table(?:$|[-_]))/.test(name))) found.add('dialog');
+        if (classes.some((name) => /^hud-(?:hassle-map|hassle-radar|radmir-radar)(?:$|[-_])/.test(name))) found.add('radar');
+        if (source === 'hassle-dialog-theme' && classes.some((name) => /^window(?:$|[-_])/.test(name))) found.add('dialog');
+        return Array.from(found);
+    }
+
+    function filterCssRules(rules, settings, counts, source) {
+        let result = '';
+        for (const rule of Array.from(rules)) {
+            if (rule.type === 1 && typeof rule.selectorText === 'string') {
+                const selectors = splitSelectors(rule.selectorText);
+                const retained = [];
+                for (const selector of selectors) {
+                    const categories = selectorCategory(selector, source);
+                    if (!settings.hud && !categories.includes('hud') && /(?:#hud(?![\w-])|\.old-[\w-]+|\.hud-radmir-info(?![\w-]))/i.test(selector)) {
+                        throw new Error(`Unverified HUD selector: ${selector.slice(0, 100)}`);
+                    }
+                    if (!settings.dialog && /\.dialog(?:$|[-_:#.>+~\s])/i.test(selector)) {
+                        throw new Error(`Unverified dialog selector: ${selector.slice(0, 100)}`);
+                    }
+                    if (categories.length > 1 || /:(?:is|where|not|has)\(/i.test(selector) && categories.length) {
+                        throw new Error(`Ambiguous CSS selector: ${selector.slice(0, 100)}`);
+                    }
+                    if (categories.length) counts[categories[0]]++;
+                    if (!categories.length || settings[categories[0]]) {
+                        if (!settings.dialog && !categories.length &&
+                            (/\.input-field(?:$|[-_:#.>+~\s])/.test(selector) ||
+                             source === 'hassle-dialog-theme' && /\.graffiti-pattern(?:$|[-_:#.>+~\s])/.test(selector))) {
+                            const pseudo = selector.search(/::|:(?:before|after)(?![-\w])/i);
+                            const at = pseudo < 0 ? selector.length : pseudo;
+                            const exclusion = ':not(:where(.modal-container-wrapper *, .modal-container *, .modal-mask *, .modal-overlay *, .window *))';
+                            retained.push(selector.slice(0, at) + exclusion + selector.slice(at));
+                        } else retained.push(selector);
+                    }
+                }
+                if (retained.length) result += `${retained.join(', ')} { ${rule.style.cssText} }\n`;
+            } else if (rule.cssRules) {
+                const text = rule.cssText;
+                const open = text.indexOf('{');
+                if (open < 0 || !/^@(media|supports|container|layer)\b/i.test(text)) throw new Error('Unsupported nested CSS rule');
+                result += text.slice(0, open + 1) + filterCssRules(rule.cssRules, settings, counts, source) + '}\n';
+            } else if (rule.type === 3) {
+                throw new Error('CSS @import cannot be split safely; supply a complete stylesheet');
+            } else {
+                result += rule.cssText + '\n';
+            }
+        }
+        return result;
+    }
+
+    function parseCssText(css) {
+        function skipSpace(pos, end) {
+            while (pos < end) {
+                if (/\s/.test(css[pos])) { pos++; continue; }
+                if (css[pos] === '/' && css[pos + 1] === '*') {
+                    const close = css.indexOf('*/', pos + 2);
+                    if (close < 0 || close >= end) throw new Error('Незакрытый комментарий CSS');
+                    pos = close + 2;
+                    continue;
+                }
+                break;
+            }
+            return pos;
+        }
+        function scan(pos, end, stopAtBlock) {
+            let quote = '', parens = 0, brackets = 0, braces = 0;
+            for (; pos < end; pos++) {
+                const c = css[pos];
+                if (quote) {
+                    if (c === '\\') pos++;
+                    else if (c === quote) quote = '';
+                    continue;
+                }
+                if (c === '/' && css[pos + 1] === '*') {
+                    const close = css.indexOf('*/', pos + 2);
+                    if (close < 0 || close >= end) throw new Error('Незакрытый комментарий CSS');
+                    pos = close + 1;
+                } else if (c === '\\') pos++;
+                else if (c === '"' || c === "'") quote = c;
+                else if (c === '(') parens++;
+                else if (c === ')') { if (--parens < 0) throw new Error('Некорректные скобки CSS'); }
+                else if (c === '[') brackets++;
+                else if (c === ']') { if (--brackets < 0) throw new Error('Некорректные скобки CSS'); }
+                else if (!parens && !brackets) {
+                    if (stopAtBlock && (c === '{' || c === '}' || (stopAtBlock === true && c === ';'))) return pos;
+                    if (!stopAtBlock && c === '{') braces++;
+                    else if (!stopAtBlock && c === '}') { if (!braces) return pos; braces--; }
+                }
+            }
+            if (quote || parens || brackets || braces) throw new Error('Незаконченный блок CSS');
+            return pos;
+        }
+        function parse(start, end) {
+            const rules = [];
+            let pos = start;
+            while ((pos = skipSpace(pos, end)) < end) {
+                const headerEnd = scan(pos, end, true);
+                if (headerEnd >= end || css[headerEnd] === '}') throw new Error('Незаконченный блок CSS');
+                const header = css.slice(pos, headerEnd).trim();
+                if (!header) throw new Error('Пустое правило CSS');
+                if (css[headerEnd] === ';') {
+                    if (!header.startsWith('@')) throw new Error('Некорректное правило CSS');
+                    rules.push({ type: /^@import\b/i.test(header) ? 3 : 0, cssText: css.slice(pos, headerEnd + 1) });
+                    pos = headerEnd + 1;
+                    continue;
+                }
+                const close = scan(headerEnd + 1, end, false);
+                if (close >= end) throw new Error('Незаконченный блок CSS');
+                const text = css.slice(pos, close + 1);
+                if (/^@(media|supports|container|layer)\b/i.test(header)) {
+                    rules.push({ cssText: text, cssRules: parse(headerEnd + 1, close) });
+                } else if (header[0] === '@') {
+                    if (!/^@(?:-webkit-)?keyframes\b|^@font-face\b|^@(?:-webkit-)?page\b|^@property\b/i.test(header)) throw new Error('Неподдерживаемое правило CSS: ' + header.slice(0, 80));
+                    rules.push({ type: 0, cssText: text });
+                } else {
+                    const body = css.slice(headerEnd + 1, close);
+                    if (scan(headerEnd + 1, close, 'nested') < close) throw new Error('Вложенные правила CSS не поддерживаются');
+                    rules.push({ type: 1, selectorText: header, style: { cssText: body }, cssText: text, start: pos, headerEnd });
+                }
+                pos = close + 1;
+            }
+            return rules;
+        }
+        return parse(0, css.length);
+    }
+
+    const interfaceCssCache = new Map();
+
+    function snapshotCssRules(rules) {
+        return Array.from(rules, (rule) => {
+            if (rule.type === 1 && typeof rule.selectorText === 'string') {
+                return { type: rule.type, selectorText: rule.selectorText, style: { cssText: rule.style.cssText } };
+            }
+            if (rule.cssRules) return { type: rule.type, cssText: rule.cssText, cssRules: snapshotCssRules(rule.cssRules) };
+            return { type: rule.type, cssText: rule.cssText };
+        });
+    }
+
+    function parseAndFilterCss(css, settings, requireCategories = true, source = '') {
+        let cached = interfaceCssCache.get(source);
+        if (!cached || cached.css !== css) {
+            const style = document.createElement('style');
+            style.media = 'not all';
+            style.dataset.radmirCssProbe = '1';
+            style.textContent = css;
+            (document.head || document.documentElement).appendChild(style);
+            try {
+                const rules = style.sheet ? snapshotCssRules(style.sheet.cssRules) : parseCssText(css);
+                cached = { css, rules, variants: new Map() };
+                interfaceCssCache.set(source, cached);
+            } finally { style.remove(); }
+        }
+        const key = INTERFACE_NAMES.map((name) => settings[name] ? '1' : '0').join('');
+        let variant = cached.variants.get(key);
+        if (!variant) {
+            const counts = { hud: 0, inventory: 0, dialog: 0, radar: 0 };
+            const output = filterCssRules(cached.rules, settings, counts, source);
+            variant = { output, counts };
+            cached.variants.set(key, variant);
+        }
+        INTERFACE_NAMES.forEach((name) => {
+            if (requireCategories && name !== 'radar' && !settings[name] && !variant.counts[name]) throw new Error(`CSS rules for ${name} were not found; safe separation is unverified`);
+        });
+        return variant.output;
+    }
+
+    function hudSuppressionRule(style) {
+        const pattern = /^body\.radmir-old-hud-active(?::not\(\.radmir-hub-native-hud\))?\s+#app\s+\.hud-radmir-info$/;
+        const rules = parseCssText(style.textContent).filter((rule) => rule.type === 1 && pattern.test(rule.selectorText));
+        if (rules.length !== 1) throw new Error('Не найдено правило скрытия стандартного HUD; дождитесь загрузки сборки.');
+        return rules[0];
+    }
+
+    function currentCssText() {
+        const build = getCurrentBuild();
+        const entry = build && ensureBuildCssEntry(build.id);
+        if (!entry) throw new Error('Build not found');
+        if (entry.css) return entry.css;
+        if (entry.linkCss) return entry.linkCss;
+        if (entry.link && document.documentElement.contains(entry.link)) {
+            try {
+                if (!entry.link.sheet) throw new Error('Stylesheet has not loaded');
+                const css = Array.from(entry.link.sheet.cssRules, (rule) => rule.cssText).join('\n');
+                const urls = css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi);
+                for (const match of urls) {
+                    if (!/^(?:data:|https?:|blob:)/i.test((match[1] || match[2] || match[3] || '').trim())) throw new Error('Relative CSS URLs cannot be preserved');
+                }
+                entry.linkCss = css;
+                return css;
+            } catch (error) { throw new Error(`Linked CSS cannot be split (${error.message || error}); use accessible CSS without relative URLs`); }
+        }
+        throw new Error('Build CSS has not loaded yet');
+    }
+
+    function updateInjectedInterfaceStyles(settings) {
+        for (const id of injectedInterfaceStyleIds) {
+            const theme = document.getElementById(id);
+            if (!theme) continue;
+            let state = themeOriginals.get(theme);
+            if (!state) {
+                state = { original: theme.textContent, applied: theme.textContent };
+                themeOriginals.set(theme, state);
+            } else if (theme.textContent !== state.applied) {
+                state.original = theme.textContent;
+            }
+            const filtered = interfaceNeedsNativeCss(settings) ? parseAndFilterCss(state.original, settings, false, id) : state.original;
+            state.applied = filtered;
+            if (theme.textContent !== filtered) theme.textContent = filtered;
+        }
+        const oldStyle = document.getElementById('radmir-old-hud-styles');
+        if (oldStyle && (!settings.hud || oldStyle.textContent.includes('radmir-hub-native-hud'))) {
+            const original = 'body.radmir-old-hud-active #app .hud-radmir-info';
+            const guarded = 'body.radmir-old-hud-active:not(.radmir-hub-native-hud) #app .hud-radmir-info';
+            const rule = hudSuppressionRule(oldStyle);
+            const selector = settings.hud ? original : guarded;
+            if (rule.selectorText !== selector) oldStyle.textContent = oldStyle.textContent.slice(0, rule.start) + selector + ' ' + oldStyle.textContent.slice(rule.headerEnd);
+        }
+        if (document.body) document.body.classList.toggle('radmir-hub-native-hud', !settings.hud);
+        let marker = document.getElementById('radmir-interface-hud-switch');
+        if (!settings.hud) {
+            if (!marker) {
+                marker = document.createElement('style');
+                marker.id = 'radmir-interface-hud-switch';
+                marker.textContent = 'html body #hud.old-hud { display: none !important; }';
+                (document.head || document.documentElement).appendChild(marker);
+            }
+        } else if (marker) marker.remove();
+    }
+
+    function interfaceStatus() {
+        const output = {};
+        INTERFACE_NAMES.forEach((name) => {
+            let reason = '';
+            try {
+                if (interfaceStorageError) throw new Error(interfaceStorageError);
+                if (interfaceFailure) throw new Error(interfaceFailure);
+                if (pendingInterfaceReload) throw new Error('Reload the page to apply pending settings');
+                if (!getCurrentBuild()) throw new Error('Build not found');
+                const trial = { ...interfaceState, [name]: false };
+                parseAndFilterCss(currentCssText(), trial);
+                if (name === 'hud') {
+                    const style = document.getElementById('radmir-old-hud-styles');
+                    const hud = document.querySelector('#hud.old-hud');
+                    if (!style || !hud) throw new Error('Кастомный HUD ещё не загружен.');
+                    hudSuppressionRule(style);
+                }
+                for (const id of injectedInterfaceStyleIds) {
+                    const theme = document.getElementById(id);
+                    if (!theme) continue;
+                    const state = themeOriginals.get(theme);
+                    parseAndFilterCss(state && theme.textContent === state.applied ? state.original : theme.textContent, trial, false, id);
+                }
+            } catch (error) { reason = error.message || String(error); }
+            output[name] = { available: !reason, reason };
+        });
+        return output;
+    }
+
+    function hasRestorableGameCssLink(build) {
+        return Array.from(document.querySelectorAll('link')).some((link) => {
+            if (link.dataset.radmirBuildCssOverride === '1' || !isTargetCssUrl(link.getAttribute('href'), build)) return false;
+            const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+            if (!rel.includes('stylesheet') || rel.includes('alternate')) return false;
+            return link.dataset.radmirCssReplaced === '1' ? link.dataset.radmirWasDisabled !== '1' : !link.disabled;
+        });
+    }
+
+    function captureInterfaceDom() {
+        const style = document.getElementById('radmir-build-css-override');
+        const marker = document.getElementById('radmir-interface-hud-switch');
+        const old = document.getElementById('radmir-old-hud-styles');
+        return {
+            style, styleText: style && style.textContent, styleParent: style && style.parentNode,
+            styleNext: style && style.nextSibling, marker, markerParent: marker && marker.parentNode,
+            markerNext: marker && marker.nextSibling,
+            themes: injectedInterfaceStyleIds.map((id) => document.getElementById(id)).filter(Boolean).map((el) => ({
+                el, text: el.textContent, state: themeOriginals.has(el) ? { ...themeOriginals.get(el) } : null
+            })),
+            links: Array.from(document.querySelectorAll('link')).map((el) => ({
+                el, disabled: el.disabled, replaced: el.dataset.radmirCssReplaced, wasDisabled: el.dataset.radmirWasDisabled
+            })),
+            oldStyle: old, oldStyleText: old && old.textContent,
+            nativeHud: document.body && document.body.classList.contains('radmir-hub-native-hud')
+        };
+    }
+
+    function restoreInterfaceDom(snapshot) {
+        const currentStyle = document.getElementById('radmir-build-css-override');
+        if (currentStyle && currentStyle !== snapshot.style) currentStyle.remove();
+        if (snapshot.style) {
+            snapshot.style.textContent = snapshot.styleText;
+            if (snapshot.styleParent) snapshot.styleParent.insertBefore(snapshot.style, snapshot.styleNext && snapshot.styleNext.parentNode === snapshot.styleParent ? snapshot.styleNext : null);
+        }
+        const marker = document.getElementById('radmir-interface-hud-switch');
+        if (marker && marker !== snapshot.marker) marker.remove();
+        if (snapshot.marker && snapshot.markerParent) snapshot.markerParent.insertBefore(snapshot.marker, snapshot.markerNext && snapshot.markerNext.parentNode === snapshot.markerParent ? snapshot.markerNext : null);
+        snapshot.themes.forEach(({ el, text, state }) => {
+            if (el.textContent !== text) el.textContent = text;
+            if (state) themeOriginals.set(el, state); else themeOriginals.delete(el);
+        });
+        snapshot.links.forEach(({ el, disabled, replaced, wasDisabled }) => {
+            el.disabled = disabled;
+            if (replaced === undefined) delete el.dataset.radmirCssReplaced; else el.dataset.radmirCssReplaced = replaced;
+            if (wasDisabled === undefined) delete el.dataset.radmirWasDisabled; else el.dataset.radmirWasDisabled = wasDisabled;
+        });
+        if (snapshot.oldStyle && snapshot.oldStyle.textContent !== snapshot.oldStyleText) snapshot.oldStyle.textContent = snapshot.oldStyleText;
+        if (document.body) document.body.classList.toggle('radmir-hub-native-hud', Boolean(snapshot.nativeHud));
+    }
+
+    function setInterfaceSetting(name, enabled) {
+        if (!INTERFACE_NAMES.includes(name)) throw new Error(`Unknown interface component: ${name}`);
+        if (typeof enabled !== 'boolean') throw new TypeError('Interface setting must be a boolean');
+        if (interfaceStorageError) throw new Error(interfaceStorageError);
+        if (interfaceFailure) throw new Error(interfaceFailure);
+        if (pendingInterfaceReload) throw new Error('Reload the page to apply pending settings first');
+        if (interfaceState[name] === enabled) return { reloadRequired: false };
+        const status = interfaceStatus()[name];
+        if (!enabled && !status.available) throw new Error(`${name}: ${status.reason}`);
+        const next = { ...interfaceState, [name]: enabled };
+        if (interfaceNeedsNativeCss(next)) {
+            parseAndFilterCss(currentCssText(), next);
+            for (const id of injectedInterfaceStyleIds) {
+                const theme = document.getElementById(id);
+                if (!theme) continue;
+                const state = themeOriginals.get(theme);
+                parseAndFilterCss(state && theme.textContent === state.applied ? state.original : theme.textContent, next, false, id);
+            }
+        }
+        const build = getCurrentBuild();
+        if (!build) throw new Error('Build not found');
+        if (!build.preserveOriginalCss && (gameCssFetched || !hasRestorableGameCssLink(build))) {
+            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
+            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
+            pendingInterfaceReload = true;
+            return { reloadRequired: true };
+        }
+        const previous = interfaceState;
+        const snapshot = captureInterfaceDom();
+        try {
+            interfaceState = next;
+            syncReplacedLinksForCurrentBuild();
+            updateInjectedInterfaceStyles(next);
+            window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next));
+        } catch (error) {
+            interfaceState = previous;
+            try { restoreInterfaceDom(snapshot); }
+            catch (rollbackError) {
+                interfaceFailure = `Interface rollback failed: ${rollbackError.message || rollbackError}; reload the page`;
+                throw new Error(`${error.message || error}; ${interfaceFailure}`);
+            }
+            throw new Error(`Interface setting was not saved or applied: ${error.message || error}`);
+        }
+        document.dispatchEvent(new Event('wbm-interface-changed'));
+        return { reloadRequired: false };
+    }
+
+    function cancelPendingInterfaceSetting() {
+        if (!pendingInterfaceReload) throw new Error('No interface reload is pending');
+        window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(interfaceState));
+        pendingInterfaceReload = false;
+    }
 
     function getBuildById(id) {
         return SITE_CONFIG.builds.find((b) => Number(b.id) === Number(id)) || null;
@@ -120,7 +572,7 @@
     function ensureBuildCssEntry(buildId) {
         const key = String(Number(buildId));
         if (!cssCacheByBuild[key]) {
-            cssCacheByBuild[key] = { css: '', promise: null, link: null };
+            cssCacheByBuild[key] = { css: '', promise: null, link: null, linkCss: '' };
         }
         return cssCacheByBuild[key];
     }
@@ -147,8 +599,10 @@
             }, LOAD_TIMEOUT_MS);
             link.onload = () => {
                 clearTimeout(timer);
-                if (Number(currentBuildId) === Number(build.id)) syncReplacedLinksForCurrentBuild();
-                resolve(null);
+                try {
+                    if (Number(currentBuildId) === Number(build.id)) syncReplacedLinksForCurrentBuild();
+                    resolve(null);
+                } catch (error) { reject(error); }
             };
             link.onerror = () => {
                 clearTimeout(timer);
@@ -171,7 +625,8 @@
                 return Promise.reject(new Error('ASI CSS not loaded'));
             }
             entry.css = stagedAssets.css;
-            syncReplacedLinksForCurrentBuild();
+            try { syncReplacedLinksForCurrentBuild(); }
+            catch (error) { return Promise.reject(error); }
             return Promise.resolve(entry.css);
         }
         const url = withCacheBust(String(build.cssOverrideUrl).trim());
@@ -228,10 +683,18 @@
         let styleEl = document.getElementById(styleId);
         const build = getCurrentBuild();
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-        if (!entry || !entry.css) {
+        if (!entry || (!entry.css && !entry.link)) {
             if (styleEl) styleEl.remove();
             return;
         }
+        const filtered = interfaceNeedsNativeCss(interfaceState);
+        if (!entry.css && !entry.linkCss && !filtered) {
+            if (entry.link) entry.link.disabled = false;
+            if (styleEl) styleEl.remove();
+            return;
+        }
+        const css = filtered ? parseAndFilterCss(currentCssText(), interfaceState) : (entry.css || entry.linkCss);
+        if (entry.link) entry.link.disabled = true;
 
         const head = document.head || document.documentElement;
         if (!head) return;
@@ -241,7 +704,7 @@
             styleEl.dataset.radmirBuildCssOverride = '1';
         }
         styleEl.dataset.buildId = String(build.id);
-        if (styleEl.textContent !== entry.css) styleEl.textContent = entry.css;
+        if (styleEl.textContent !== css) styleEl.textContent = css;
         if (head.lastElementChild !== styleEl) head.appendChild(styleEl);
     }
 
@@ -249,7 +712,7 @@
         const build = getCurrentBuild();
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
         const hasOverride = Boolean(entry && (entry.css || (entry.link && document.documentElement.contains(entry.link))));
-        const ready = Boolean(hasOverride && !build.preserveOriginalCss);
+        const ready = Boolean(hasOverride && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState));
         document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
             if (!ready || !isTargetCssUrl(linkEl.getAttribute('href'), build) ||
                 !(linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')) {
@@ -269,7 +732,7 @@
         const rel = (linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/);
         const href = linkEl.getAttribute('href') || '';
         const hasOverride = Boolean(entry && (entry.css || (entry.link && document.documentElement.contains(entry.link))));
-        if (!entry || !hasOverride || linkEl === entry.link || linkEl.dataset.radmirBuildCssOverride === '1' || build.preserveOriginalCss || !isTargetCssUrl(href, build) ||
+        if (!entry || !hasOverride || linkEl === entry.link || linkEl.dataset.radmirBuildCssOverride === '1' || build.preserveOriginalCss || interfaceNeedsNativeCss(interfaceState) || !isTargetCssUrl(href, build) ||
             !rel.includes('stylesheet') || rel.includes('alternate')) return;
 
         if (linkEl.dataset.radmirCssReplaced !== '1') {
@@ -282,21 +745,29 @@
 
     function installCssInterceptor() {
         if (interceptorInstalled) return;
-        interceptorInstalled = true;
 
+        interceptorInstalled = true;
         const rootTarget = document.documentElement || document;
         if (rootTarget && typeof MutationObserver === 'function') {
             const observer = new MutationObserver((mutations) => {
                 for (const m of mutations) {
+                    if (m.type === 'childList' && m.target && injectedInterfaceStyleIds.includes(m.target.id)) {
+                        try { updateInjectedInterfaceStyles(interfaceState); }
+                        catch (error) { failLoad(`Interface settings: ${error.message || error}`); }
+                    }
                     if (m.type === 'attributes' && m.target && m.target.tagName === 'LINK') {
                         syncReplacedLinksForCurrentBuild();
                     }
                     for (const node of m.addedNodes) {
-                        if (!node || node.nodeType !== 1) continue;
+                        if (!node || node.nodeType !== 1 || !node.isConnected || node.dataset.radmirCssProbe === '1') continue;
                         if (node.tagName === 'LINK') {
                             hijackLinkElement(node);
                         } else if (typeof node.querySelectorAll === 'function') {
                             node.querySelectorAll('link').forEach(hijackLinkElement);
+                        }
+                        if (injectedInterfaceStyleIds.includes(node.id) || node.id === 'radmir-old-hud-styles') {
+                            try { updateInjectedInterfaceStyles(interfaceState); }
+                            catch (error) { failLoad(`Interface settings: ${error.message || error}`); }
                         }
                         if (node.parentNode === document.head && node.id !== 'radmir-build-css-override' &&
                             (node.tagName === 'LINK' || node.tagName === 'STYLE')) {
@@ -319,7 +790,8 @@
                 const method = (init && init.method) || (input && input.method) || 'GET';
                 const build = getCurrentBuild();
                 const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-                if (build && entry && entry.css && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
+                if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) gameCssFetched = true;
+                if (build && entry && entry.css && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState) && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
                     const css = entry.css;
                     return new Response(css, {
                         status: 200,
@@ -334,7 +806,8 @@
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
             const build = getCurrentBuild();
             const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-            if (build && entry && entry.css && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
+            if (build && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) gameCssFetched = true;
+            if (build && entry && entry.css && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState) && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
                 url = withCacheBust(String(build.cssOverrideUrl).trim());
             }
             return origOpen.call(this, method, url, ...rest);
@@ -393,9 +866,9 @@
             rawList.push(item.url);
         }
 
-        return rawList
+        return Array.from(new Set(rawList
             .map((u) => (typeof u === 'string' ? u.trim() : ''))
-            .filter(Boolean);
+            .filter(Boolean)));
     }
 
     function ensureUi() {
@@ -967,7 +1440,7 @@
         allowedSources = [];
         document.querySelectorAll('[data-radmir-active-build="1"]').forEach((el) => el.remove());
         Object.values(cssCacheByBuild).forEach((entry) => {
-            if (entry.link && !document.documentElement.contains(entry.link)) entry.link = null;
+            if (entry.link && !document.documentElement.contains(entry.link)) { entry.link = null; entry.linkCss = ''; }
         });
         document.getElementById('wbm-loading-radmir-hub-notices')?.remove();
     }
@@ -1024,12 +1497,22 @@
         setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
         showAsiLoadNotices(loadSeq);
+        buildReady = true;
+        document.dispatchEvent(new Event('wbm-interface-loader-ready'));
     }
 
     function failLoad(reasonText) {
+        buildReady = false;
         ++loadSeq;
         clearPending();
         const msg = reasonText || 'Невозможно подгрузить';
+        if (interfaceNeedsNativeCss(interfaceState)) {
+            interfaceFailure = `${msg}; saved interface settings could not be applied`;
+            interfaceState = { hud: true, inventory: true, dialog: true, radar: true };
+            updateInjectedInterfaceStyles(interfaceState);
+            syncReplacedLinksForCurrentBuild();
+            document.dispatchEvent(new Event('wbm-interface-changed'));
+        }
         console.error('[RadmirBuildHub]', msg);
         setState('Ошибка загрузки', msg, 'err', 0);
         scheduleHide(true);
@@ -1041,6 +1524,7 @@
         }
         if (buildStarted) {
             document.getElementById('radmir-user-build-css')?.remove();
+            document.getElementById('hassle-dialog-theme')?.remove();
             delete window.RADMIR_USER_CSS;
             delete window.RADMIR_APPLY_USER_CSS;
         }
@@ -1121,20 +1605,34 @@
     }
 
     function loadById(id) {
+        id = Number(id);
+        if (!getBuildById(id)) throw new Error(`Build ID ${id} not found`);
+        buildReady = false;
+        if (Number(id) !== interfaceBuildId) {
+            if (gameCssFetched) throw new Error('Build change requires a page reload: the game stylesheet was already requested as text');
+            if (typeof document.getElementById === 'function') updateInjectedInterfaceStyles({ hud: true, inventory: true, dialog: true, radar: true });
+            interfaceBuildId = Number(id);
+            interfaceState = readInterfaceSettings(interfaceBuildId);
+            pendingInterfaceReload = false;
+            interfaceFailure = '';
+        }
         if (!document.body) {
             currentBuildId = Number(id ?? DEFAULT_BUILD_ID);
             window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+            document.dispatchEvent(new Event('wbm-build-changed'));
             return;
         }
 
         const seq = ++loadSeq;
         currentBuildId = Number(id);
         window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+        document.dispatchEvent(new Event('wbm-build-changed'));
 
         clearPending();
         resetBuildGuards();
         installCssInterceptor();
-        syncReplacedLinksForCurrentBuild();
+        try { syncReplacedLinksForCurrentBuild(); }
+        catch (error) { failLoad(`Interface settings: ${error.message || error}`); return; }
 
         const item = getBuildById(id);
         const box = ensureUi();
@@ -1179,7 +1677,16 @@
 
         const next = (idx) => {
             if (seq !== loadSeq) return;
+            try { updateInjectedInterfaceStyles(interfaceState); }
+            catch (error) { failLoad(`Interface settings: ${error.message || error}`); return; }
             if (idx >= urls.length) {
+                if (!interfaceState.hud) {
+                    const hudStatus = interfaceStatus().hud;
+                    if (!hudStatus.available) {
+                        failLoad(`Interface settings: ${hudStatus.reason}`);
+                        return;
+                    }
+                }
                 completeLoad('Сборка успешно загружена');
                 return;
             }
@@ -1199,7 +1706,8 @@
     }
 
     function start() {
-        currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        const requestedBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        if (requestedBuildId !== currentBuildId) { loadById(requestedBuildId); return; }
         installCssInterceptor();
         syncReplacedLinksForCurrentBuild();
 
@@ -1225,14 +1733,18 @@
 
     window.RadmirBuildHub = {
         config: SITE_CONFIG,
+        interfaceSettings: {
+            get: () => ({ ...interfaceState }),
+            set: setInterfaceSetting,
+            cancelPending: cancelPendingInterfaceSetting,
+            status: interfaceStatus,
+            isReady: () => buildReady
+        },
         loadById: (id) => {
-            currentBuildId = Number(id);
-            window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+            loadById(Number(id));
             if (!document.body) {
                 document.addEventListener('DOMContentLoaded', () => loadById(currentBuildId), { once: true });
-                return;
             }
-            loadById(currentBuildId);
         },
         complete: completeLoad,
         fail: failLoad,
@@ -1243,10 +1755,12 @@
             if (!build || !build.cssOverrideUrl) return Promise.reject(new Error(`CSS для ID ${buildId} не найден`));
             const entry = ensureBuildCssEntry(build.id);
             entry.css = '';
+            entry.linkCss = '';
             if (Number(build.id) === currentBuildId) syncReplacedLinksForCurrentBuild();
             return fetchBuildCss(build);
         }
     };
+    document.dispatchEvent(new Event('wbm-build-changed'));
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start, { once: true });
