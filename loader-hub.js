@@ -14,7 +14,7 @@
         builds: [
             {
                 id: 1,
-                name: 'MANSORY PACK v1',
+                name: 'MANSORY PACK v12',
                 CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
@@ -1546,6 +1546,36 @@
         return `${base}${sep}t=${Date.now()}${hash}`;
     }
 
+    function loadModuleAsset(rawUrl, finalUrl, onDone, onError) {
+        const fetchModuleText = nativeFetch
+            ? nativeFetch(finalUrl).then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.text();
+            })
+            : new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', finalUrl, true);
+                xhr.timeout = LOAD_TIMEOUT_MS;
+                xhr.onload = () => xhr.status >= 200 && xhr.status < 300
+                    ? resolve(xhr.responseText)
+                    : reject(new Error(`HTTP ${xhr.status}`));
+                xhr.onerror = () => reject(new Error('Module network error'));
+                xhr.ontimeout = () => reject(new Error('Module timeout'));
+                xhr.send();
+            });
+
+        fetchModuleText.then((text) => {
+            const rewritten = text.replace(/(\b(?:from|import)\s*)(["'])(\.\/[^"']+\.js)\2/g, (match, prefix, quote, specifier) => {
+                const name = specifier.replace(/^\.\//, '');
+                const pakUrl = new URL(`./assets/${name}`, document.baseURI).href;
+                return `${prefix}${quote}${pakUrl}${quote}`;
+            });
+            const blob = new Blob([rewritten], { type: 'text/javascript' });
+            const blobUrl = URL.createObjectURL(blob);
+            return import(blobUrl).finally(() => URL.revokeObjectURL(blobUrl));
+        }).then(onDone).catch(onError);
+    }
+
     function loadSingleAsset(rawUrl, index, total, seq, onDone) {
         const cleanUrl = rawUrl.trim();
         const isCss = /\.css(\?|#|$)/i.test(cleanUrl);
@@ -1567,16 +1597,29 @@
 
         clearTimeout(timeoutTimer);
         let settled = false;
-        const el = document.createElement(isCss ? 'link' : 'script');
-        if (isCss) {
-            el.rel = 'stylesheet';
-            el.href = finalUrl;
-        } else {
-            el.type = 'module';
-            el.crossOrigin = 'anonymous';
-            el.src = finalUrl;
-            el.async = false;
+        if (!isCss) {
+            timeoutTimer = setTimeout(() => {
+                if (settled || seq !== loadSeq) return;
+                settled = true;
+                failLoad(`Таймаут (${index + 1}/${total})`);
+            }, LOAD_TIMEOUT_MS);
+            loadModuleAsset(cleanUrl, finalUrl, () => {
+                if (settled || seq !== loadSeq) return;
+                settled = true;
+                clearTimeout(timeoutTimer);
+                setProgress(Math.min(99, ((index + 1) / total) * 100));
+                onDone();
+            }, (error) => {
+                if (settled || seq !== loadSeq) return;
+                settled = true;
+                clearTimeout(timeoutTimer);
+                failLoad(`Ошибка файла ${index + 1}/${total}: ${error.message || error}`);
+            });
+            return;
         }
+        const el = document.createElement('link');
+        el.rel = 'stylesheet';
+        el.href = finalUrl;
         el.dataset.radmirActiveBuild = '1';
         activeElement = el;
 
