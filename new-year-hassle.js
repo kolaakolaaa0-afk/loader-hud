@@ -115,10 +115,13 @@
         speedometer: { ...DEFAULT_ASSETS.speedometer, ...(existing.speedometer || {}) }
     };
 
-    const fistAssetKeys = Array.from({ length: 10 }, (_, index) => index === 0 ? "0" : `0.${index}`);
-    function fistLogoStorageKey() {
+        const fistAssetKeys = Array.from({ length: 10 }, (_, index) => index === 0 ? "0" : `0.${index}`);
+    function fistLogoBuildKey() {
         const buildId = window.RADMIR_SELECTED_BUILD_ID;
-        return `wbm-fist-logo-v1:${buildId === undefined || buildId === null ? "default" : buildId}`;
+        return buildId === undefined || buildId === null ? "default" : String(buildId);
+    }
+    function fistLogoStorageKey() {
+        return `wbm-fist-logo-v1:${fistLogoBuildKey()}`;
     }
     function getFistLogoOptions() {
         return fistAssetKeys.map((key, index) => ({
@@ -131,10 +134,18 @@
         return getFistLogoOptions().some(option => option.value === value);
     }
     let selectedFistLogo = 0;
+    const persistedFistLogo = window.__wbmSavedSettings && window.__wbmSavedSettings.fistlogo;
     try {
-        const stored = window.localStorage.getItem(fistLogoStorageKey());
-        const savedSelection = stored === null ? 0 : Number(stored);
-        if (Number.isInteger(savedSelection) && isFistLogoAvailable(savedSelection)) selectedFistLogo = savedSelection;
+        if (persistedFistLogo && persistedFistLogo !== false) {
+            const settings = typeof persistedFistLogo === "string" ? JSON.parse(persistedFistLogo) : persistedFistLogo;
+            const savedSelection = settings && settings.version === 1 && settings.builds && settings.builds[fistLogoBuildKey()];
+            if (Number.isInteger(savedSelection) && isFistLogoAvailable(savedSelection)) selectedFistLogo = savedSelection;
+            else throw new Error("The saved fist logo is invalid or unavailable.");
+        } else {
+            const stored = window.localStorage.getItem(fistLogoStorageKey());
+            const savedSelection = stored === null ? 0 : Number(stored);
+            if (Number.isInteger(savedSelection) && isFistLogoAvailable(savedSelection)) selectedFistLogo = savedSelection;
+        }
     } catch (error) {
         console.warn("[RadmirOldHud] Could not read the saved fist logo; using the default.", error);
     }
@@ -205,3 +216,4 @@
         if (head.lastElementChild !== style) head.appendChild(style);
     }
 })();
+
