@@ -18,10 +18,9 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -30,9 +29,8 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -41,12 +39,11 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year.js',
-                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year-hassle.js'
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
+                    hassle: ''
                 },
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -55,24 +52,16 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
             },
             {
                 id: 5,
-                name: 'By Mansory?',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                name: 'Performance / Lite Pack',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
-                assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-radmir.js',
-                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-hassle.js'
-                },
-                urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
-                ]
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: []
             }
         ]
     };
@@ -168,11 +157,15 @@
         window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next));
         interfaceState = next;
         applyInterfaceSettings();
+        document.dispatchEvent(new Event('wbm-interface-changed'));
         return { reloadRequired: false };
     }
 
     function interfaceStatus() {
-        return Object.fromEntries(INTERFACE_NAMES.map(name => [name, { available: true, reason: '' }]));
+        return Object.fromEntries(INTERFACE_NAMES.map(name => [name, {
+            available: !interfaceStorageError,
+            reason: interfaceStorageError
+        }]));
     }
 
     function getBuildById(id) {
@@ -1100,6 +1093,7 @@
         setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
         showAsiLoadNotices(loadSeq);
+        document.dispatchEvent(new Event('wbm-interface-loader-ready'));
     }
 
     function failLoad(reasonText) {
@@ -1201,6 +1195,7 @@
         if (nextBuildId !== currentBuildId) interfaceState = readInterfaceSettings(nextBuildId);
         currentBuildId = nextBuildId;
         window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
+        document.dispatchEvent(new Event('wbm-build-changed'));
         applyInterfaceSettings();
         if (!document.body) return;
 
@@ -1275,7 +1270,11 @@
     }
 
     function start() {
-        currentBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        const requestedBuildId = Number(window.RADMIR_SELECTED_BUILD_ID ?? DEFAULT_BUILD_ID);
+        if (requestedBuildId !== currentBuildId) {
+            loadById(requestedBuildId);
+            return;
+        }
         installCssInterceptor();
         syncReplacedLinksForCurrentBuild();
 
@@ -1327,6 +1326,7 @@
         }
     };
     window.__radmirBuildHubLoaded = true;
+    document.dispatchEvent(new Event('wbm-build-changed'));
     applyInterfaceSettings();
 
     if (document.readyState === 'loading') {
