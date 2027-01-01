@@ -17,7 +17,7 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
@@ -29,7 +29,7 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
@@ -40,7 +40,7 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -54,7 +54,7 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
@@ -62,7 +62,7 @@
             {
                 id: 5,
                 name: 'By Mansory?',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
@@ -70,6 +70,17 @@
                     hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-hassle.js'
                 },
                 urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
+                ]
+            },
+            {
+                id: 6,
+                name: 'HASSSLE OLD',
+                CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
+                cssMatch: 'hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
                 ]
             }
@@ -183,6 +194,18 @@
         if (classes.some((name) => /^hud-(?:hassle-map|hassle-radar|radmir-radar)(?:$|[-_])/.test(name))) found.add('radar');
         if (source === 'hassle-dialog-theme' && classes.some((name) => /^window(?:$|[-_])/.test(name))) found.add('dialog');
         return Array.from(found);
+    }
+
+    function resolveNativeHudCssUrls(css) {
+        const build = getCurrentBuild();
+        const nativeLink = Array.from(document.querySelectorAll('link[rel~="stylesheet"]'))
+            .find(link => isTargetCssUrl(link.href || link.getAttribute('href'), build));
+        const baseUrl = nativeLink ? nativeLink.href : document.baseURI;
+        return css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, (match, doubleQuoted, singleQuoted, unquoted) => {
+            const url = (doubleQuoted || singleQuoted || unquoted || '').trim();
+            if (!url || /^(?:data:|https?:|blob:|#)/i.test(url)) return match;
+            return `url("${new URL(url, baseUrl).href}")`;
+        });
     }
 
     function filterCssRules(rules, settings, counts, source) {
@@ -482,8 +505,11 @@
         const marker = document.getElementById('radmir-interface-hud-switch');
         const old = document.getElementById('radmir-old-hud-styles');
         return {
-            style, styleText: style && style.textContent, styleParent: style && style.parentNode,
+            style, styleText: style && style.textContent, styleDisabled: style && style.disabled, styleParent: style && style.parentNode,
             styleNext: style && style.nextSibling, marker, markerParent: marker && marker.parentNode,
+            nativeStyle: document.getElementById(nativeHudStyleId),
+            nativeStyleText: document.getElementById(nativeHudStyleId) && document.getElementById(nativeHudStyleId).textContent,
+            nativeStyleDisabled: document.getElementById(nativeHudStyleId) && document.getElementById(nativeHudStyleId).disabled,
             markerNext: marker && marker.nextSibling,
             themes: injectedInterfaceStyleIds.map((id) => document.getElementById(id)).filter(Boolean).map((el) => ({
                 el, text: el.textContent, disabled: el.disabled, state: themeOriginals.has(el) ? { ...themeOriginals.get(el) } : null
@@ -1669,8 +1695,10 @@
         clearPending();
         resetBuildGuards();
         installCssInterceptor();
-        try { syncReplacedLinksForCurrentBuild(); }
-        catch (error) { failLoad(`Interface settings: ${error.message || error}`); return; }
+        try {
+            syncReplacedLinksForCurrentBuild();
+            updateInjectedInterfaceStyles(interfaceState);
+        } catch (error) { failLoad(`Interface settings: ${error.message || error}`); return; }
 
         const item = getBuildById(id);
         const box = ensureUi();
