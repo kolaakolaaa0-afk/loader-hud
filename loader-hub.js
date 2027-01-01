@@ -183,20 +183,117 @@
         return output;
     }
 
-    function filterInterfaceCss(css, settings) {
-        const probe = document.createElement('style');
-        probe.media = 'not all';
-        probe.dataset.radmirCssProbe = '1';
-        probe.textContent = css;
-        const target = document.head || document.documentElement;
-        if (!target) throw new Error('CSS filtering requires a document head');
-        target.appendChild(probe);
-        try {
-            if (!probe.sheet) throw new Error('CSS stylesheet could not be parsed');
-            return filterInterfaceCssRules(probe.sheet.cssRules, settings);
-        } finally {
-            probe.remove();
+    const interfaceCssCache = new Map();
+
+    function parseCssText(css) {
+        function skipSpace(pos, end) {
+            while (pos < end) {
+                if (/\s/.test(css[pos])) { pos++; continue; }
+                if (css[pos] === '/' && css[pos + 1] === '*') {
+                    const close = css.indexOf('*/', pos + 2);
+                    if (close < 0 || close >= end) throw new Error('Unclosed CSS comment');
+                    pos = close + 2;
+                    continue;
+                }
+                break;
+            }
+            return pos;
         }
+        function scan(pos, end, stopAtBlock) {
+            let quote = '', parens = 0, brackets = 0, braces = 0;
+            for (; pos < end; pos++) {
+                const c = css[pos];
+                if (quote) {
+                    if (c === '\\') pos++;
+                    else if (c === quote) quote = '';
+                    continue;
+                }
+                if (c === '/' && css[pos + 1] === '*') {
+                    const close = css.indexOf('*/', pos + 2);
+                    if (close < 0 || close >= end) throw new Error('Unclosed CSS comment');
+                    pos = close + 1;
+                } else if (c === '\\') pos++;
+                else if (c === '"' || c === "'") quote = c;
+                else if (c === '(') parens++;
+                else if (c === ')') { if (--parens < 0) throw new Error('Invalid CSS parentheses'); }
+                else if (c === '[') brackets++;
+                else if (c === ']') { if (--brackets < 0) throw new Error('Invalid CSS brackets'); }
+                else if (!parens && !brackets) {
+                    if (stopAtBlock && (c === '{' || c === '}' || (stopAtBlock === true && c === ';'))) return pos;
+                    if (!stopAtBlock && c === '{') braces++;
+                    else if (!stopAtBlock && c === '}') { if (!braces) return pos; braces--; }
+                }
+            }
+            if (quote || parens || brackets || braces) throw new Error('Unclosed CSS block');
+            return pos;
+        }
+        function parse(start, end) {
+            const rules = [];
+            let pos = start;
+            while ((pos = skipSpace(pos, end)) < end) {
+                const headerEnd = scan(pos, end, true);
+                if (headerEnd >= end || css[headerEnd] === '}') throw new Error('Unclosed CSS block');
+                const header = css.slice(pos, headerEnd).trim();
+                if (!header) throw new Error('Empty CSS rule');
+                if (css[headerEnd] === ';') {
+                    if (!header.startsWith('@')) throw new Error('Invalid CSS at-rule');
+                    rules.push({ type: /^@import\b/i.test(header) ? 3 : 0, cssText: css.slice(pos, headerEnd + 1) });
+                    pos = headerEnd + 1;
+                    continue;
+                }
+                const close = scan(headerEnd + 1, end, false);
+                if (close >= end) throw new Error('Unclosed CSS block');
+                const text = css.slice(pos, close + 1);
+                if (/^@(media|supports|container|layer)\b/i.test(header)) {
+                    rules.push({ cssText: text, cssRules: parse(headerEnd + 1, close) });
+                } else if (header[0] === '@') {
+                    if (!/^@(?:-webkit-)?keyframes\b|^@font-face\b|^@(?:-webkit-)?page\b|^@property\b/i.test(header)) {
+                        throw new Error(`Unsupported CSS at-rule: ${header.slice(0, 80)}`);
+                    }
+                    rules.push({ type: 0, cssText: text });
+                } else {
+                    const body = css.slice(headerEnd + 1, close);
+                    if (scan(headerEnd + 1, close, 'nested') < close) throw new Error('Nested CSS rules are unsupported');
+                    rules.push({ type: 1, selectorText: header, style: { cssText: body }, cssText: text });
+                }
+                pos = close + 1;
+            }
+            return rules;
+        }
+        return parse(0, css.length);
+    }
+
+    function snapshotCssRules(rules) {
+        return Array.from(rules, rule => {
+            if (rule.type === 1 && typeof rule.selectorText === 'string') {
+                return { type: rule.type, selectorText: rule.selectorText, style: { cssText: rule.style.cssText } };
+            }
+            if (rule.cssRules) return { type: rule.type, cssText: rule.cssText, cssRules: snapshotCssRules(rule.cssRules) };
+            return { type: rule.type, cssText: rule.cssText };
+        });
+    }
+
+    function filterInterfaceCss(css, settings) {
+        let cached = interfaceCssCache.get(css);
+        if (!cached) {
+            const probe = document.createElement('style');
+            probe.media = 'not all';
+            probe.dataset.radmirCssProbe = '1';
+            probe.textContent = css;
+            const target = document.head || document.documentElement;
+            if (!target) throw new Error('CSS filtering requires a document head');
+            target.appendChild(probe);
+            try {
+                const rules = probe.sheet ? snapshotCssRules(probe.sheet.cssRules) : parseCssText(css);
+                cached = { rules, variants: new Map() };
+                interfaceCssCache.set(css, cached);
+            } finally {
+                probe.remove();
+            }
+        }
+        const key = INTERFACE_NAMES.map(name => settings[name] ? '1' : '0').join('');
+        if (!cached.variants.has(key)) cached.variants.set(key, filterInterfaceCssRules(cached.rules, settings));
+        return cached.variants.get(key);
     }
 
     function interfaceNeedsNativeCss(settings) {
