@@ -137,9 +137,9 @@
     }
 
     function selectorCategories(selector) {
-        const classes = Array.from(selector.matchAll(/\\.([\\w-]+)/g), match => match[1]);
+        const classes = Array.from(selector.matchAll(/\.([\w-]+)/g), match => match[1]);
         const categories = new Set();
-        if (/(?:#hud(?![\\w-])|\\.hud-radmir-info(?![\\w-]))/i.test(selector) ||
+        if (/(?:#hud(?![\w-])|\.hud-radmir-info(?![\w-]))/i.test(selector) ||
             classes.some(name => /^old-(?:hud|top|logo|bonus|main|money|params|param|progress|weapon|ammo|wanted|radar|zz|freeze)(?:$|[-_])/.test(name))) categories.add('hud');
         if (classes.some(name => /^inventory(?:$|[-_])/.test(name))) categories.add('inventory');
         if (classes.some(name => /^(?:modal(?:$|[-_])|window-table(?:$|[-_]))/.test(name))) categories.add('dialog');
@@ -157,14 +157,16 @@
                     const category = categories.values().next().value;
                     return !category || settings[category];
                 });
-                if (retained.length) output += `${retained.join(', ')} { ${rule.style.cssText} }\\n`;
+                if (retained.length) output += `${retained.join(', ')} { ${rule.style.cssText} }\n`;
+            } else if (rule.type === 3) {
+                throw new Error('CSS @import cannot be filtered safely');
             } else if (rule.cssRules) {
                 const text = rule.cssText;
                 const open = text.indexOf('{');
                 if (open < 0) throw new Error('Unsupported nested CSS rule');
-                output += text.slice(0, open + 1) + filterInterfaceCssRules(rule.cssRules, settings) + '}\\n';
+                output += text.slice(0, open + 1) + filterInterfaceCssRules(rule.cssRules, settings) + '}\n';
             } else {
-                output += rule.cssText + '\\n';
+                output += rule.cssText + '\n';
             }
         }
         return output;
@@ -227,6 +229,15 @@
             );
         }
         if (document.body) document.body.classList.toggle('radmir-hub-native-hud', nativeHud);
+        let marker = document.getElementById('radmir-interface-hud-switch');
+        if (nativeHud) {
+            if (!marker) {
+                marker = document.createElement('style');
+                marker.id = 'radmir-interface-hud-switch';
+                marker.textContent = 'html body #hud.old-hud { display: none !important; }';
+                parent.appendChild(marker);
+            }
+        } else if (marker) marker.remove();
         let style = document.getElementById('radmir-interface-settings');
         if (!style) {
             style = document.createElement('style');
@@ -236,12 +247,15 @@
             .map(name => `${INTERFACE_SELECTORS[name]} { display: none !important; visibility: hidden !important; }`);
         style.textContent = rules.join('\n');
         if (style.parentNode !== parent) parent.appendChild(style);
+        syncReplacedLinksForCurrentBuild();
     }
 
     function setInterfaceSetting(name, enabled) {
         if (!INTERFACE_NAMES.includes(name) || typeof enabled !== 'boolean') throw new Error('Некорректная настройка интерфейса.');
         if (interfaceStorageError) throw new Error(interfaceStorageError);
         const next = { ...interfaceState, [name]: enabled };
+        const cssEntry = ensureBuildCssEntry(currentBuildId);
+        if (interfaceNeedsNativeCss(next) && cssEntry.css) filterInterfaceCss(cssEntry.css, next);
         window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next));
         interfaceState = next;
         applyInterfaceSettings();
@@ -389,6 +403,7 @@
             return;
         }
 
+        const css = interfaceNeedsNativeCss(interfaceState) ? filterInterfaceCss(entry.css, interfaceState) : entry.css;
         const head = document.head || document.documentElement;
         if (!head) return;
         if (!styleEl) {
@@ -397,7 +412,7 @@
             styleEl.dataset.radmirBuildCssOverride = '1';
         }
         styleEl.dataset.buildId = String(build.id);
-        if (styleEl.textContent !== entry.css) styleEl.textContent = entry.css;
+        if (styleEl.textContent !== css) styleEl.textContent = css;
         if (head.lastElementChild !== styleEl) head.appendChild(styleEl);
     }
 
@@ -405,7 +420,7 @@
         const build = getCurrentBuild();
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
         const hasOverride = Boolean(entry && (entry.css || (entry.link && document.documentElement.contains(entry.link))));
-        const ready = Boolean(hasOverride && !build.preserveOriginalCss);
+        const ready = Boolean(hasOverride && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState));
         document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
             if (!ready || !isTargetCssUrl(linkEl.getAttribute('href'), build) ||
                 !(linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')) {
@@ -425,7 +440,7 @@
         const rel = (linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/);
         const href = linkEl.getAttribute('href') || '';
         const hasOverride = Boolean(entry && (entry.css || (entry.link && document.documentElement.contains(entry.link))));
-        if (!entry || !hasOverride || linkEl === entry.link || linkEl.dataset.radmirBuildCssOverride === '1' || build.preserveOriginalCss || !isTargetCssUrl(href, build) ||
+        if (!entry || !hasOverride || linkEl === entry.link || linkEl.dataset.radmirBuildCssOverride === '1' || build.preserveOriginalCss || interfaceNeedsNativeCss(interfaceState) || !isTargetCssUrl(href, build) ||
             !rel.includes('stylesheet') || rel.includes('alternate')) return;
 
         if (linkEl.dataset.radmirCssReplaced !== '1') {
@@ -448,7 +463,7 @@
                         syncReplacedLinksForCurrentBuild();
                     }
                     for (const node of m.addedNodes) {
-                        if (!node || node.nodeType !== 1) continue;
+                        if (!node || node.nodeType !== 1 || node.dataset.radmirCssProbe === '1') continue;
                         if (node.tagName === 'LINK') {
                             hijackLinkElement(node);
                         } else if (typeof node.querySelectorAll === 'function') {
