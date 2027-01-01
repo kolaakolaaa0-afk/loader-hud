@@ -109,11 +109,87 @@
         return names.flatMap(name => [`[class~="${name}"]`, `[class^="${name}-"]`, `[class*=" ${name}-"]`]).join(', ');
     }
     const INTERFACE_SELECTORS = {
-        hud: '#hud.old-hud, ' + classFamilySelectors(['old-hud', 'old-top', 'old-logo', 'old-bonus', 'old-main', 'old-money', 'old-params', 'old-param', 'old-progress', 'old-weapon', 'old-ammo', 'old-wanted', 'old-radar', 'old-zz', 'old-freeze', 'hud-radmir-info']),
+        hud: '#hud.old-hud, ' + classFamilySelectors(['old-hud', 'old-top', 'old-logo', 'old-bonus', 'old-main', 'old-money', 'old-params', 'old-param', 'old-progress', 'old-weapon', 'old-ammo', 'old-wanted', 'old-radar', 'old-zz', 'old-freeze']),
         inventory: classFamilySelectors(['inventory']),
         dialog: classFamilySelectors(['modal-container-wrapper', 'modal-container', 'modal-mask', 'modal-overlay', 'window-table']),
         radar: classFamilySelectors(['hud-hassle-map', 'hud-hassle-radar', 'hud-radmir-radar'])
     };
+
+    function splitSelectors(text) {
+        const result = [];
+        let start = 0, depth = 0, quote = '';
+        for (let i = 0; i < text.length; i++) {
+            const character = text[i];
+            if (quote) {
+                if (character === '\\') i++;
+                else if (character === quote) quote = '';
+            } else if (character === '"' || character === "'") quote = character;
+            else if (character === '(' || character === '[') depth++;
+            else if (character === ')' || character === ']') depth--;
+            else if (character === ',' && depth === 0) {
+                result.push(text.slice(start, i).trim());
+                start = i + 1;
+            }
+        }
+        if (quote || depth !== 0) throw new Error('CSS selector could not be parsed');
+        result.push(text.slice(start).trim());
+        return result;
+    }
+
+    function selectorCategories(selector) {
+        const classes = Array.from(selector.matchAll(/\\.([\\w-]+)/g), match => match[1]);
+        const categories = new Set();
+        if (/(?:#hud(?![\\w-])|\\.hud-radmir-info(?![\\w-]))/i.test(selector) ||
+            classes.some(name => /^old-(?:hud|top|logo|bonus|main|money|params|param|progress|weapon|ammo|wanted|radar|zz|freeze)(?:$|[-_])/.test(name))) categories.add('hud');
+        if (classes.some(name => /^inventory(?:$|[-_])/.test(name))) categories.add('inventory');
+        if (classes.some(name => /^(?:modal(?:$|[-_])|window-table(?:$|[-_]))/.test(name))) categories.add('dialog');
+        if (classes.some(name => /^hud-(?:hassle-map|hassle-radar|radmir-radar)(?:$|[-_])/.test(name))) categories.add('radar');
+        return categories;
+    }
+
+    function filterInterfaceCssRules(rules, settings) {
+        let output = '';
+        for (const rule of Array.from(rules)) {
+            if (rule.type === 1 && typeof rule.selectorText === 'string') {
+                const retained = splitSelectors(rule.selectorText).filter(selector => {
+                    const categories = selectorCategories(selector);
+                    if (categories.size > 1) throw new Error(`Ambiguous CSS selector: ${selector.slice(0, 100)}`);
+                    const category = categories.values().next().value;
+                    return !category || settings[category];
+                });
+                if (retained.length) output += `${retained.join(', ')} { ${rule.style.cssText} }\\n`;
+            } else if (rule.cssRules) {
+                const text = rule.cssText;
+                const open = text.indexOf('{');
+                if (open < 0) throw new Error('Unsupported nested CSS rule');
+                output += text.slice(0, open + 1) + filterInterfaceCssRules(rule.cssRules, settings) + '}\\n';
+            } else {
+                output += rule.cssText + '\\n';
+            }
+        }
+        return output;
+    }
+
+    function filterInterfaceCss(css, settings) {
+        const probe = document.createElement('style');
+        probe.media = 'not all';
+        probe.dataset.radmirCssProbe = '1';
+        probe.textContent = css;
+        const target = document.head || document.documentElement;
+        if (!target) throw new Error('CSS filtering requires a document head');
+        target.appendChild(probe);
+        try {
+            if (!probe.sheet) throw new Error('CSS stylesheet could not be parsed');
+            return filterInterfaceCssRules(probe.sheet.cssRules, settings);
+        } finally {
+            probe.remove();
+        }
+    }
+
+    function interfaceNeedsNativeCss(settings) {
+        return INTERFACE_NAMES.some(name => !settings[name]);
+    }
+
     let interfaceStorageError = '';
     let interfaceState = readInterfaceSettings(currentBuildId);
 
