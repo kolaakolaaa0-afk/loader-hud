@@ -431,12 +431,12 @@
         }
         const oldStyle = document.getElementById('radmir-old-hud-styles');
         if (oldStyle) {
-            oldStyle.disabled = nativeHud;
-            if (!nativeHud && oldStyle.textContent.includes('radmir-hub-native-hud')) {
-                const original = 'body.radmir-old-hud-active #app .hud-radmir-info';
-                const rule = hudSuppressionRule(oldStyle);
-                if (rule.selectorText !== original) oldStyle.textContent = oldStyle.textContent.slice(0, rule.start) + original + ' ' + oldStyle.textContent.slice(rule.headerEnd);
-            }
+            const selector = nativeHud
+                ? 'body.radmir-old-hud-active:not(.radmir-hub-native-hud) #app .hud-radmir-info'
+                : 'body.radmir-old-hud-active #app .hud-radmir-info';
+            const rule = hudSuppressionRule(oldStyle);
+            if (rule.selectorText !== selector) oldStyle.textContent = oldStyle.textContent.slice(0, rule.start) + selector + ' ' + oldStyle.textContent.slice(rule.headerEnd);
+            oldStyle.disabled = false;
         }
         document.querySelectorAll('link[data-radmir-active-build="1"][rel~="stylesheet"]').forEach(link => {
             link.disabled = nativeHud;
