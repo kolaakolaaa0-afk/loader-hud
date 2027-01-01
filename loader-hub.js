@@ -18,9 +18,10 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -29,8 +30,9 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -39,11 +41,12 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
-                    hassle: ''
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year.js',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year-hassle.js'
                 },
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -52,16 +55,24 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
             },
             {
                 id: 5,
-                name: 'Performance / Lite Pack',
+                name: 'By Mansory?',
+                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://example.com/build-5/hud.css',
-                urls: []
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                assetsUrls: {
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-radmir.js',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-hassle.js'
+                },
+                urls: [
+                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
+                ]
             }
         ]
     };
@@ -319,6 +330,18 @@
         return state;
     }
 
+    function resolveNativeHudCssUrls(css) {
+        const build = getCurrentBuild();
+        const nativeLink = Array.from(document.querySelectorAll('link[rel~="stylesheet"]'))
+            .find(link => isTargetCssUrl(link.href || link.getAttribute('href'), build));
+        const baseUrl = nativeLink ? nativeLink.href : document.baseURI;
+        return css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, (match, doubleQuoted, singleQuoted, unquoted) => {
+            const url = (doubleQuoted || singleQuoted || unquoted || '').trim();
+            if (!url || /^(?:data:|https?:|blob:|#)/i.test(url)) return match;
+            return `url("${new URL(url, baseUrl).href}")`;
+        });
+    }
+
     function applyInterfaceSettings() {
         const parent = document.head || document.documentElement;
         if (!parent) return;
@@ -349,7 +372,8 @@
                 nativeStyle.id = NATIVE_HUD_STYLE_ID;
                 parent.appendChild(nativeStyle);
             }
-            if (nativeStyle.textContent !== nativeCss) nativeStyle.textContent = nativeCss;
+            const resolvedCss = resolveNativeHudCssUrls(nativeCss);
+            if (nativeStyle.textContent !== resolvedCss) nativeStyle.textContent = resolvedCss;
             nativeStyle.disabled = false;
         } else if (nativeStyle) nativeStyle.disabled = true;
         let marker = document.getElementById('radmir-interface-hud-switch');
