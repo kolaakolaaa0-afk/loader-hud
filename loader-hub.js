@@ -564,6 +564,14 @@
         if (document.body) document.body.classList.toggle('radmir-hub-native-hud', Boolean(snapshot.nativeHud));
     }
 
+    function stageInterfaceReload(next) {
+        try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
+        catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
+        pendingInterfaceState = next;
+        pendingInterfaceReload = true;
+        return { reloadRequired: true };
+    }
+
     function setInterfaceSetting(name, enabled) {
         if (!INTERFACE_NAMES.includes(name)) throw new Error(`Unknown interface component: ${name}`);
         if (typeof enabled !== 'boolean') throw new TypeError('Interface setting must be a boolean');
@@ -589,18 +597,10 @@
         const build = getCurrentBuild();
         if (!build) throw new Error('Build not found');
         if (name === 'hud' && !enabled && !build.preserveOriginalCss && gameCssFetched && !window.RADMIR_NATIVE_HUD_CSS) {
-            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
-            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
-            pendingInterfaceState = next;
-            pendingInterfaceReload = true;
-            return { reloadRequired: true };
+            return stageInterfaceReload(next);
         }
         if (name === 'hud' && enabled && !interfaceState.hud && !buildAssetsLoaded) {
-            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
-            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
-            pendingInterfaceState = next;
-            pendingInterfaceReload = true;
-            return { reloadRequired: true };
+            return stageInterfaceReload(next);
         }
         if (next.hud && interfaceNeedsNativeCss(next)) {
             parseAndFilterCss(currentCssText(), next);
@@ -612,10 +612,7 @@
             }
         }
         if (next.hud && !build.preserveOriginalCss && (gameCssFetched || !hasRestorableGameCssLink(build)) && !(name === 'hud' && enabled && buildAssetsLoaded)) {
-            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
-            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
-            pendingInterfaceReload = true;
-            return { reloadRequired: true };
+            return stageInterfaceReload(next);
         }
         const previous = interfaceState;
         const snapshot = captureInterfaceDom();
