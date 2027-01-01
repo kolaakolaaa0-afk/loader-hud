@@ -133,6 +133,7 @@
     let interfaceStorageError = '';
     let interfaceState = readInterfaceSettings(currentBuildId);
     let pendingInterfaceReload = false;
+    let pendingInterfaceState = null;
     let interfaceFailure = '';
     let gameCssFetched = false;
     let interfaceBuildId = currentBuildId;
@@ -567,6 +568,18 @@
         if (typeof enabled !== 'boolean') throw new TypeError('Interface setting must be a boolean');
         if (interfaceStorageError) throw new Error(interfaceStorageError);
         if (interfaceFailure) throw new Error(interfaceFailure);
+        if (pendingInterfaceReload && pendingInterfaceState) {
+            const next = { ...pendingInterfaceState, [name]: enabled };
+            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
+            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
+            if (INTERFACE_NAMES.every((component) => next[component] === interfaceState[component])) {
+                pendingInterfaceReload = false;
+                pendingInterfaceState = null;
+                return { reloadRequired: false };
+            }
+            pendingInterfaceState = next;
+            return { reloadRequired: true };
+        }
         if (pendingInterfaceReload) throw new Error('Reload the page to apply pending settings first');
         if (interfaceState[name] === enabled) return { reloadRequired: false };
         const status = interfaceStatus()[name];
@@ -575,6 +588,7 @@
         if (name === 'hud' && enabled && !interfaceState.hud) {
             try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
             catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
+            pendingInterfaceState = next;
             pendingInterfaceReload = true;
             return { reloadRequired: true };
         }
@@ -619,6 +633,7 @@
         if (!pendingInterfaceReload) throw new Error('No interface reload is pending');
         window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(interfaceState));
         pendingInterfaceReload = false;
+        pendingInterfaceState = null;
     }
 
     function getBuildById(id) {
@@ -1692,6 +1707,7 @@
             interfaceBuildId = Number(id);
             interfaceState = readInterfaceSettings(interfaceBuildId);
             pendingInterfaceReload = false;
+            pendingInterfaceState = null;
             interfaceFailure = '';
         }
         if (!document.body) {
@@ -1814,8 +1830,9 @@
     window.RadmirBuildHub = {
         config: SITE_CONFIG,
         interfaceSettings: {
-            get: () => ({ ...interfaceState }),
+            get: () => ({ ...(pendingInterfaceState || interfaceState) }),
             set: setInterfaceSetting,
+            canStagePending: () => Boolean(pendingInterfaceState),
             cancelPending: cancelPendingInterfaceSetting,
             status: interfaceStatus,
             isReady: () => buildReady,
