@@ -18,10 +18,9 @@
             {
                 id: 1,
                 name: 'MANSORY PACK v1',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 preserveOriginalCss: true,
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -30,9 +29,8 @@
             {
                 id: 2,
                 name: 'Сырная шаурма',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://github.com/kolaakolaaa0-afk/shaurma-work-mansory/blob/main/radmir-old-hud.css',
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/image-shaurma-chez.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -41,12 +39,11 @@
             {
                 id: 3,
                 name: 'New Year’s vibe',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
                 assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year.js',
-                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/new-year-hassle.js'
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/new-year.js',
+                    hassle: ''
                 },
                 urls: [
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
@@ -55,24 +52,16 @@
             {
                 id: 4,
                 name: 'Media / Recording Pack',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
                 cssOverrideUrl: 'https://example.com/build-4/hud.css',
                 urls: []
             },
             {
                 id: 5,
-                name: 'By Mansory?',
-                CMD: { wbm: true, autorem: true, radar: true, bell: true, screentime: true, worldtime: true, weather: true },
+                name: 'Performance / Lite Pack',
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
-                assetsUrls: {
-                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-radmir.js',
-                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bymansory-hassle.js'
-                },
-                urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
-                ]
+                cssOverrideUrl: 'https://example.com/build-5/hud.css',
+                urls: []
             }
         ]
     };
@@ -116,6 +105,14 @@
     const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
     const INTERFACE_NAMES = ['hud', 'inventory', 'dialog', 'radar'];
     const INTERFACE_KEY = 'radmir-build-interface-v1:';
+    const BUILD_INTERFACE_STYLE_IDS = [
+        'radmir-build-css-override',
+        'radmir-user-build-css',
+        'radmir-interface-theme',
+        'hassle-dialog-theme',
+        'radmir-old-hud-styles'
+    ];
+    const NATIVE_HUD_STYLE_ID = 'radmir-stock-hud-css';
     function classFamilySelectors(names) {
         return names.flatMap(name => [`[class~="${name}"]`, `[class^="${name}-"]`, `[class*=" ${name}-"]`]).join(', ');
     }
@@ -337,6 +334,24 @@
             );
         }
         if (document.body) document.body.classList.toggle('radmir-hub-native-hud', nativeHud);
+        for (const id of BUILD_INTERFACE_STYLE_IDS) {
+            const style = document.getElementById(id);
+            if (style) style.disabled = nativeHud;
+        }
+        document.querySelectorAll('link[data-radmir-active-build="1"][rel~="stylesheet"]').forEach(link => {
+            link.disabled = nativeHud;
+        });
+        const nativeCss = window.RADMIR_NATIVE_HUD_CSS;
+        let nativeStyle = document.getElementById(NATIVE_HUD_STYLE_ID);
+        if (nativeHud && typeof nativeCss === 'string' && nativeCss) {
+            if (!nativeStyle) {
+                nativeStyle = document.createElement('style');
+                nativeStyle.id = NATIVE_HUD_STYLE_ID;
+                parent.appendChild(nativeStyle);
+            }
+            if (nativeStyle.textContent !== nativeCss) nativeStyle.textContent = nativeCss;
+            nativeStyle.disabled = false;
+        } else if (nativeStyle) nativeStyle.disabled = true;
         let marker = document.getElementById('radmir-interface-hud-switch');
         if (nativeHud) {
             if (!marker) {
@@ -363,7 +378,7 @@
         if (interfaceStorageError) throw new Error(interfaceStorageError);
         const next = { ...interfaceState, [name]: enabled };
         const cssEntry = ensureBuildCssEntry(currentBuildId);
-        if (interfaceNeedsNativeCss(next) && cssEntry.css) filterInterfaceCss(cssEntry.css, next);
+        if (next.hud && interfaceNeedsNativeCss(next) && cssEntry.css) filterInterfaceCss(cssEntry.css, next);
         window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next));
         interfaceState = next;
         applyInterfaceSettings();
@@ -511,6 +526,10 @@
             return;
         }
 
+        if (!interfaceState.hud) {
+            if (styleEl) styleEl.disabled = true;
+            return;
+        }
         const css = interfaceNeedsNativeCss(interfaceState) ? filterInterfaceCss(entry.css, interfaceState) : entry.css;
         const head = document.head || document.documentElement;
         if (!head) return;
@@ -520,6 +539,7 @@
             styleEl.dataset.radmirBuildCssOverride = '1';
         }
         styleEl.dataset.buildId = String(build.id);
+        styleEl.disabled = false;
         if (styleEl.textContent !== css) styleEl.textContent = css;
         if (head.lastElementChild !== styleEl) head.appendChild(styleEl);
     }
@@ -528,7 +548,8 @@
         const build = getCurrentBuild();
         const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
         const hasOverride = Boolean(entry && (entry.css || (entry.link && document.documentElement.contains(entry.link))));
-        const ready = Boolean(hasOverride && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState));
+        const ready = Boolean(hasOverride && interfaceState.hud && !build.preserveOriginalCss && !interfaceNeedsNativeCss(interfaceState));
+        if (entry && entry.link && document.documentElement.contains(entry.link)) entry.link.disabled = !interfaceState.hud;
         document.querySelectorAll('link[data-radmir-css-replaced="1"]').forEach((linkEl) => {
             if (!ready || !isTargetCssUrl(linkEl.getAttribute('href'), build) ||
                 !(linkEl.getAttribute('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')) {
@@ -598,7 +619,7 @@
                 const method = (init && init.method) || (input && input.method) || 'GET';
                 const build = getCurrentBuild();
                 const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-                if (build && entry && entry.css && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
+                if (build && entry && entry.css && interfaceState.hud && !interfaceNeedsNativeCss(interfaceState) && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(url, build)) {
                     const css = entry.css;
                     return new Response(css, {
                         status: 200,
@@ -613,7 +634,7 @@
         XMLHttpRequest.prototype.open = function (method, url, ...rest) {
             const build = getCurrentBuild();
             const entry = build && build.cssOverrideUrl ? ensureBuildCssEntry(build.id) : null;
-            if (build && entry && entry.css && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
+            if (build && entry && entry.css && interfaceState.hud && !interfaceNeedsNativeCss(interfaceState) && !build.preserveOriginalCss && String(method).toUpperCase() === 'GET' && isTargetCssUrl(String(url), build)) {
                 url = withCacheBust(String(build.cssOverrideUrl).trim());
             }
             return origOpen.call(this, method, url, ...rest);
