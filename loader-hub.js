@@ -134,6 +134,7 @@
     let interfaceState = readInterfaceSettings(currentBuildId);
     let pendingInterfaceReload = false;
     let pendingInterfaceState = null;
+    let buildAssetsLoaded = false;
     let interfaceFailure = '';
     let gameCssFetched = false;
     let interfaceBuildId = currentBuildId;
@@ -585,7 +586,16 @@
         const status = interfaceStatus()[name];
         if (!enabled && !status.available) throw new Error(`${name}: ${status.reason}`);
         const next = { ...interfaceState, [name]: enabled };
-        if (name === 'hud' && enabled && !interfaceState.hud) {
+        const build = getCurrentBuild();
+        if (!build) throw new Error('Build not found');
+        if (name === 'hud' && !enabled && !build.preserveOriginalCss && gameCssFetched && !window.RADMIR_NATIVE_HUD_CSS) {
+            try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
+            catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
+            pendingInterfaceState = next;
+            pendingInterfaceReload = true;
+            return { reloadRequired: true };
+        }
+        if (name === 'hud' && enabled && !interfaceState.hud && !buildAssetsLoaded) {
             try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
             catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
             pendingInterfaceState = next;
@@ -601,9 +611,7 @@
                 parseAndFilterCss(state && theme.textContent === state.applied ? state.original : theme.textContent, next, false, id);
             }
         }
-        const build = getCurrentBuild();
-        if (!build) throw new Error('Build not found');
-        if (next.hud && !build.preserveOriginalCss && (gameCssFetched || !hasRestorableGameCssLink(build))) {
+        if (next.hud && !build.preserveOriginalCss && (gameCssFetched || !hasRestorableGameCssLink(build)) && !(name === 'hud' && enabled && buildAssetsLoaded)) {
             try { window.localStorage.setItem(INTERFACE_KEY + currentBuildId, JSON.stringify(next)); }
             catch (error) { throw new Error(`Could not persist settings for build ${currentBuildId}: ${error.message || error}`); }
             pendingInterfaceReload = true;
@@ -1719,6 +1727,7 @@
 
         const seq = ++loadSeq;
         currentBuildId = Number(id);
+        buildAssetsLoaded = false;
         window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
         document.dispatchEvent(new Event('wbm-build-changed'));
 
@@ -1783,6 +1792,7 @@
                         return;
                     }
                 }
+                buildAssetsLoaded = interfaceState.hud;
                 completeLoad('Сборка успешно загружена');
                 return;
             }
