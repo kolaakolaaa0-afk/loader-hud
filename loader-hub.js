@@ -100,6 +100,7 @@
     let startedOnce = false;
     let buildStarted = false;
     let buildReady = false;
+    let buildLoadError = '';
 
     const cssCacheByBuild = Object.create(null);
     const nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
@@ -1338,6 +1339,7 @@
         setState(customText || 'Сборка загружена', customText || 'Готово', 'ok', 100);
         scheduleHide(false);
         showAsiLoadNotices(loadSeq);
+        buildLoadError = '';
         document.dispatchEvent(new Event('wbm-interface-loader-ready'));
     }
 
@@ -1346,6 +1348,7 @@
         ++loadSeq;
         clearPending();
         const msg = reasonText || 'Невозможно подгрузить';
+        buildLoadError = msg;
         console.error('[RadmirBuildHub]', msg);
         setState('Ошибка загрузки', msg, 'err', 0);
         document.dispatchEvent(new Event('wbm-interface-loader-failed'));
@@ -1438,6 +1441,7 @@
 
     function loadById(id) {
         const nextBuildId = Number(id ?? DEFAULT_BUILD_ID);
+        buildLoadError = '';
         if (nextBuildId !== currentBuildId) interfaceState = readInterfaceSettings(nextBuildId);
         currentBuildId = nextBuildId;
         window.RADMIR_SELECTED_BUILD_ID = currentBuildId;
@@ -1552,7 +1556,8 @@
             set: setInterfaceSetting,
             cancelPending: () => false,
             status: interfaceStatus,
-            isReady: () => buildReady
+            isReady: () => buildReady,
+            loadError: () => buildLoadError
         },
         loadById: (id) => {
             const requestedBuildId = Number(id);
@@ -1582,4 +1587,3 @@
     } else {
         start();
     }
-})();
