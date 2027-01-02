@@ -75,12 +75,15 @@
             },
             {
                 id: 6,
-                name: 'HASSSLE OLD',
+                name: 'Blood Oath Thailand',
                 CMD: { wbm: true, autorem: true, radar: false, bell: true, screentime: false, worldtime: true, weather: true },
                 cssMatch: 'hud.css',
-                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.css',
+                cssOverrideUrl: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/radmir-old-hud.css',
+                assetsUrls: {
+                    radmir: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bloodoaththailand.js',
+                    hassle: 'https://raw.githubusercontent.com/kolaakolaaa0-afk/loader-hud/refs/heads/main/assemblies/bloodoaththailand-hassle.js'
+                },
                 urls: [
-                    'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/loader-module-hud-assets.js',
                     'https://raw.githubusercontent.com/kolaakolaaa0-afk/launcher_meloniry_server/refs/heads/main/radmir-old-hud.js'
                 ]
             }
