@@ -1,0 +1,150 @@
+{
+  "users": {
+    "5915368479": {
+      "id": 5915368479,
+      "username": "hokageow",
+      "full_name": ".",
+      "admin_lvl": 3,
+      "support_num": "#"
+    },
+    "1888968959": {
+      "id": 1888968959,
+      "username": "intermay",
+      "full_name": ".",
+      "admin_lvl": 2,
+      "support_num": null
+    },
+    "1817578462": {
+      "id": 1817578462,
+      "username": "codyzhirniy",
+      "full_name": "frozen🌗",
+      "admin_lvl": 2,
+      "support_num": "10"
+    }
+  },
+  "pending_joins": [],
+  "approved_members": [
+    5915368479,
+    1888968959,
+    1817578462
+  ],
+  "admin_chat_id": -1005863729141,
+  "senior_admins": [
+    5915368479
+  ],
+  "tickets": {
+    "1": {
+      "id": 1,
+      "user_id": 5915368479,
+      "username": "Hokageow",
+      "uname": "@Hokageow",
+      "full_name": ".",
+      "preview": "66",
+      "status": "closed",
+      "escalated": false,
+      "created_at": 1798849847.6291854,
+      "last_remind_at": 1798849847.6291854,
+      "last_admin_reply_at": 1798849870.9696171,
+      "closed_at": 1798849934.8060365
+    },
+    "2": {
+      "id": 2,
+      "user_id": 1888968959,
+      "username": "intermay",
+      "uname": "@intermay",
+      "full_name": ".",
+      "preview": "444",
+      "status": "closed",
+      "escalated": false,
+      "created_at": 1798849882.2488801,
+      "last_remind_at": 1798849882.2488801,
+      "last_admin_reply_at": 1798849899.0118818,
+      "closed_at": 1798849965.3818464
+    },
+    "3": {
+      "id": 3,
+      "user_id": 1888968959,
+      "username": "intermay",
+      "uname": "@intermay",
+      "full_name": ".",
+      "preview": "test",
+      "status": "closed",
+      "escalated": false,
+      "locked_by": null,
+      "locked_by_name": null,
+      "created_at": 1798850090.997894,
+      "last_remind_at": 1798850153.4598098,
+      "last_admin_reply_at": 1798850160.7172475,
+      "closed_at": 1798850228.6006918
+    },
+    "4": {
+      "id": 4,
+      "user_id": 5915368479,
+      "username": "Hokageow",
+      "uname": "@Hokageow",
+      "full_name": ".",
+      "preview": "678",
+      "status": "closed",
+      "escalated": true,
+      "locked_by": null,
+      "locked_by_name": null,
+      "created_at": 1798851899.6240191,
+      "last_remind_at": 1798851939.7002053,
+      "last_admin_reply_at": 1798851903.8940265,
+      "closed_at": 1798851951.6408465
+    },
+    "5": {
+      "id": 5,
+      "user_id": 5915368479,
+      "username": "Hokageow",
+      "uname": "@Hokageow",
+      "full_name": ".",
+      "preview": "67",
+      "status": "closed",
+      "escalated": true,
+      "locked_by": null,
+      "locked_by_name": null,
+      "created_at": 1798851955.283283,
+      "last_remind_at": 1798852149.5285413,
+      "last_admin_reply_at": 0,
+      "closed_at": 1798852172.8044195
+    },
+    "6": {
+      "id": 6,
+      "user_id": 5915368479,
+      "username": "Hokageow",
+      "uname": "@Hokageow",
+      "full_name": ".",
+      "preview": "67",
+      "status": "closed",
+      "escalated": false,
+      "locked_by": null,
+      "locked_by_name": null,
+      "created_at": 1798852205.7304826,
+      "last_remind_at": 1798852427.0589125,
+      "last_admin_reply_at": 0,
+      "closed_at": 1798852436.9490898
+    },
+    "7": {
+      "id": 7,
+      "user_id": 1888968959,
+      "username": "intermay",
+      "uname": "@intermay",
+      "full_name": ".",
+      "preview": "67",
+      "status": "closed",
+      "escalated": false,
+      "locked_by": null,
+      "locked_by_name": null,
+      "created_at": 1798852442.283085,
+      "last_remind_at": 1798852442.283085,
+      "last_admin_reply_at": 1798852458.872809,
+      "closed_at": 1798852533.020758
+    }
+  },
+  "next_ticket_id": 8,
+  "settings": {
+    "remind_interval_sec": 60,
+    "autoclose_sec": 60
+  }
+}
